@@ -3,6 +3,8 @@
 Web app belajar bahasa Jepang (Jepang → Indonesia), gratis selamanya, oleh **DYSTANCEE WORKS**.
 Flashcard FSRS, jalur terpandu bertahap (N5 dan N4 terisi; N3–N1 masih kosong), latihan, deck pribadi, XP/quest/koleksi, teman, peringkat, dan battle real-time. Bisa dipasang sebagai aplikasi (PWA).
 
+Alamat aplikasi: https://pokipoki-lovat.vercel.app
+
 ## Struktur proyek
 
 ```
@@ -28,7 +30,7 @@ Atur dua hal ini di supabase.com/dashboard (bisa lewat Chrome di HP):
 1. **Authentication → Sign In / Providers → Email**: matikan **Confirm email**.
    Email bawaan Supabase hanya terkirim ke anggota tim proyek, jadi pendaftar umum tidak akan menerima email konfirmasi.
    Kalau ingin konfirmasi email dan "lupa kata sandi" berfungsi untuk umum, pasang SMTP sendiri (Authentication → Emails → SMTP Settings).
-2. **Authentication → URL Configuration**: isi **Site URL** dengan alamat Vercel Anda, dan tambahkan alamat yang sama ke **Redirect URLs**.
+2. **Authentication → URL Configuration**: isi **Site URL** dengan `https://pokipoki-lovat.vercel.app`, dan tambahkan alamat yang sama ke **Redirect URLs**.
 
 Catatan: proyek Supabase gratis dijeda otomatis kalau lama tidak dipakai. Aktifkan lagi dari dashboard.
 
