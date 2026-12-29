@@ -13,12 +13,12 @@ type Filter = 'clean' | 'flag' | 'ai' | 'dup' | 'approved' | 'rejected'
 export default function Admin() {
   const t = useT()
   const { profile } = useStore()
-  const [tab, setTab] = useState<'review' | 'import'>('review')
+  const [tab, setTab] = useState<'review' | 'import' | 'team'>('review')
   if (profile?.role !== 'admin') return <Page title="Admin" back="/"><Empty icon="🔒" title={t('Khusus admin', 'Admins only')} /></Page>
   return (
     <Page title="Admin" back="/me">
-      <Tabs value={tab} onChange={setTab} items={[['review', t('Tinjau materi', 'Review')], ['import', t('Impor', 'Import')]]} />
-      {tab === 'review' ? <Review /> : <Import />}
+      <Tabs value={tab} onChange={setTab} items={[['review', t('Tinjau materi', 'Review')], ['import', t('Impor', 'Import')], ...(profile.is_owner ? [['team', t('Kelola admin', 'Admins')] as ['team', string]] : [])]} />
+      {tab === 'review' ? <Review /> : tab === 'import' ? <Import /> : <Team />}
     </Page>
   )
 }
@@ -193,6 +193,51 @@ function Import() {
       </section>
       {msg && <div className="notice">{msg}</div>}
       {error && <ErrorBox error={error} />}
+    </>
+  )
+}
+
+type AdminRow = { id: string; email: string; display_name: string; is_owner: boolean }
+
+/** Owner only: the server rejects these calls from anyone else. */
+function Team() {
+  const t = useT()
+  const [email, setEmail] = useState(''), [msg, setMsg] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const admins = useAsync(async () => {
+    const { data, error } = await supabase.rpc('list_admins')
+    if (error) throw error
+    return data as AdminRow[]
+  })
+  async function change(target: string, admin: boolean) {
+    setBusy(true); setError(''); setMsg('')
+    const { error } = await supabase.rpc('set_admin', { p_email: target, p_admin: admin })
+    setBusy(false)
+    if (error) {
+      const known: Record<string, string> = {
+        user_not_found: t('Email itu belum terdaftar. Minta orangnya daftar di aplikasi dulu.', 'That email has no account yet. Ask them to sign up first.'),
+        owner_locked: t('Akun pemilik tidak bisa diubah.', 'The owner account cannot be changed.'),
+      }
+      return setError(known[error.message] ?? error.message)
+    }
+    setMsg(admin ? t('Sekarang jadi admin', 'Now an admin') : t('Akses admin dicabut', 'Admin access removed'))
+    setEmail(''); admins.reload()
+  }
+  return (
+    <>
+      <form className="card stack" onSubmit={(e) => { e.preventDefault(); change(email, true) }}>
+        <h3>{t('Tambah admin', 'Add an admin')}</h3>
+        <p className="muted small-text">{t('Pastikan teman Anda sendiri yang mendaftar dengan email itu. Admin bisa menerbitkan, mengubah, dan menghapus materi resmi.', 'Make sure your friend created that account themselves. Admins can publish, edit and delete official material.')}</p>
+        <input type="email" placeholder={t('Email yang sudah terdaftar', 'Registered email')} value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <button className="btn primary" disabled={busy}>{t('Jadikan admin', 'Make admin')}</button>
+      </form>
+      {msg && <div className="notice">{msg}</div>}
+      {error && <ErrorBox error={error} />}
+      {admins.error ? <ErrorBox error={admins.error} /> : !admins.data ? <Loading /> : admins.data.map((a) => (
+        <div className="card row" key={a.id}>
+          <div className="grow"><b>{a.display_name}</b><p className="muted small-text">{a.email}{a.is_owner ? t(' · pemilik', ' · owner') : ''}</p></div>
+          {!a.is_owner && <button className="btn" disabled={busy} onClick={() => confirm(t(`Cabut admin dari ${a.email}?`, `Remove admin from ${a.email}?`)) && change(a.email, false)}>{t('Cabut', 'Remove')}</button>}
+        </div>
+      ))}
     </>
   )
 }

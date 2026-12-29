@@ -3,7 +3,7 @@
 Web app belajar bahasa Jepang (Jepang → Indonesia), gratis selamanya, oleh **DYSTANCEE WORKS**.
 Flashcard FSRS, jalur terpandu bertahap (N5 dan N4 terisi; N3–N1 masih kosong), latihan, deck pribadi, XP/quest/koleksi, teman, peringkat, dan battle real-time. Bisa dipasang sebagai aplikasi (PWA).
 
-Alamat aplikasi: https://pokipoki-lovat.vercel.app
+Alamat aplikasi: https://pokipoki-learn.vercel.app
 
 ## Struktur proyek
 
@@ -30,13 +30,13 @@ Atur dua hal ini di supabase.com/dashboard (bisa lewat Chrome di HP):
 1. **Authentication → Sign In / Providers → Email**: matikan **Confirm email**.
    Email bawaan Supabase hanya terkirim ke anggota tim proyek, jadi pendaftar umum tidak akan menerima email konfirmasi.
    Kalau ingin konfirmasi email dan "lupa kata sandi" berfungsi untuk umum, pasang SMTP sendiri (Authentication → Emails → SMTP Settings).
-2. **Authentication → URL Configuration**: isi **Site URL** dengan `https://pokipoki-lovat.vercel.app`, dan tambahkan alamat yang sama ke **Redirect URLs**.
+2. **Authentication → URL Configuration**: isi **Site URL** dengan `https://pokipoki-learn.vercel.app`, dan tambahkan alamat yang sama ke **Redirect URLs**.
 
 Catatan: proyek Supabase gratis dijeda otomatis kalau lama tidak dipakai. Aktifkan lagi dari dashboard.
 
 ### Memakai proyek Supabase lain
 
-Buat proyek baru, buka **SQL Editor**, jalankan semua file di `supabase/migrations/` berurutan (`0001` sampai `0004`), lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di Vercel.
+Buat proyek baru, buka **SQL Editor**, jalankan semua file di `supabase/migrations/` berurutan (`0001` sampai `0005`), lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di Vercel.
 
 Kunci *publishable/anon* memang aman berada di browser; aksesnya dibatasi Row Level Security. **Jangan** pernah memasukkan kunci `service_role`/`secret` ke aplikasi atau GitHub.
 
@@ -53,14 +53,15 @@ Pasang di Android: buka situsnya di Chrome → menu ⋮ → **Instal aplikasi**.
 
 ## Menjadi admin
 
-Daftar akun di aplikasi, lalu jalankan di Supabase **SQL Editor** (ganti emailnya):
+Ada satu **pemilik** yang bisa menambah dan mencabut admin dari dalam aplikasi:
+**Saya → Admin → Kelola admin**, isi email orang yang sudah daftar, tekan **Jadikan admin**.
+
+Untuk proyek Supabase baru, tentukan pemilik pertama lewat **SQL Editor** (ganti emailnya):
 
 ```sql
-update profiles set role = 'admin'
+update profiles set role = 'admin', is_owner = true
 where id = (select id from auth.users where email = 'emailanda@contoh.com');
 ```
-
-Muat ulang aplikasi. Menu **Admin** muncul di tab **Saya**.
 
 ## Mengisi materi
 

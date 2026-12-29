@@ -18,7 +18,7 @@ export type Card = {
 export const CARD_COLUMNS = 'id,owner_id,written,reading,meaning,alt,category,tags,level,level_source,origin,extra,example_jp,example_id,ord'
 
 export type Profile = {
-  id: string; display_name: string; friend_code: string; role: 'user' | 'admin'
+  id: string; display_name: string; friend_code: string; role: 'user' | 'admin'; is_owner?: boolean
   xp: number; rating: number; streak: number; best_streak: number; last_active: string | null
   avatar: string; frame: string | null; background: string | null; accessory: string | null; title: string | null
 }
