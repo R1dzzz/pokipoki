@@ -1,0 +1,95 @@
+# PokiPoki
+
+Web app belajar bahasa Jepang (Jepang → Indonesia), gratis selamanya, oleh **DYSTANCEE WORKS**.
+Flashcard FSRS, jalur terpandu N5–N1, latihan, deck pribadi, XP/quest/koleksi, teman, peringkat, dan battle real-time. Bisa dipasang sebagai aplikasi (PWA).
+
+## Struktur proyek
+
+```
+src/
+  main.tsx, App.tsx      sesi login, navigasi, undangan battle
+  lib/                   supabase, data + FSRS + antrean offline, kana/romaji, pengaturan, impor
+  components/            avatar dan logo (SVG), komponen UI
+  pages/                 satu file per layar (Home, Learn, Study, Practice, Battle, Admin, dst.)
+  team.ts                data tim di halaman Tentang
+  styles.css             tema
+supabase/migrations/     skema, RLS, dan fungsi server (jalankan berurutan)
+public/                  ikon PWA, folder logo pihak ketiga (brand/)
+scripts/icons.mjs        pembuat ikon PNG dari icon.svg
+vercel.json              header keamanan dan cache
+```
+
+## Supabase
+
+Proyek yang sudah disiapkan: `pokipoki` (region Singapura). Skema sudah terpasang, jadi tidak perlu menjalankan SQL lagi.
+
+Atur dua hal ini di supabase.com/dashboard (bisa lewat Chrome di HP):
+
+1. **Authentication → Sign In / Providers → Email**: matikan **Confirm email**.
+   Email bawaan Supabase hanya terkirim ke anggota tim proyek, jadi pendaftar umum tidak akan menerima email konfirmasi.
+   Kalau ingin konfirmasi email dan "lupa kata sandi" berfungsi untuk umum, pasang SMTP sendiri (Authentication → Emails → SMTP Settings).
+2. **Authentication → URL Configuration**: isi **Site URL** dengan alamat Vercel Anda, dan tambahkan alamat yang sama ke **Redirect URLs**.
+
+Catatan: proyek Supabase gratis dijeda otomatis kalau lama tidak dipakai. Aktifkan lagi dari dashboard.
+
+### Memakai proyek Supabase lain
+
+Buat proyek baru, buka **SQL Editor**, jalankan `0001_schema.sql`, `0002_game.sql`, `0003_battle.sql` berurutan, lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di Vercel.
+
+Kunci *publishable/anon* memang aman berada di browser; aksesnya dibatasi Row Level Security. **Jangan** pernah memasukkan kunci `service_role`/`secret` ke aplikasi atau GitHub.
+
+## GitHub dan Vercel dari HP Android
+
+1. Buka github.com/new, buat repo (Private), lalu unggah kode (atau minta Claude yang mendorongnya).
+2. Buka vercel.com/new, masuk dengan GitHub, pilih repo ini, **Import**.
+3. Framework terdeteksi **Vite**. Biarkan pengaturan bawaan, tekan **Deploy**.
+4. Salin alamat hasil deploy ke pengaturan Supabase di atas.
+
+Setiap perubahan yang masuk ke branch `main` akan di-deploy otomatis. Untuk mengedit dari HP: buka file di GitHub → ikon pensil → **Commit changes**.
+
+Pasang di Android: buka situsnya di Chrome → menu ⋮ → **Instal aplikasi**.
+
+## Menjadi admin
+
+Daftar akun di aplikasi, lalu jalankan di Supabase **SQL Editor** (ganti emailnya):
+
+```sql
+update profiles set role = 'admin'
+where id = (select id from auth.users where email = 'emailanda@contoh.com');
+```
+
+Muat ulang aplikasi. Menu **Admin** muncul di tab **Saya**.
+
+## Mengisi materi
+
+File materi (`pokipoki-materi.json`) sengaja **tidak** disimpan di repo.
+
+1. Admin → **Impor** → pilih `pokipoki-materi.json`. Semua kartu masuk antrean tinjauan.
+2. Admin → **Tinjau materi**:
+   - **Siap**: cocok dengan sumber, bisa **Setujui semua**.
+   - **Dugaan salah**: kemungkinan salah ketik di sumber. Cek usulannya, lalu *Pakai*, *Edit*, atau *Tolak*.
+   - **Saran AI**: cara baca/arti dibuat AI karena sumber hanya berisi kanji. Periksa dulu.
+   - **Duplikat?**: bandingkan lalu setujui atau tolak.
+3. Di daftar **Terbit**, tekan **Pilih 10 kartu tamu**. Tanpa ini, tamu tidak melihat kartu apa pun.
+
+Impor TXT/CSV/PDF memakai format per baris `Jepang | cara baca | arti`.
+
+Label level "perkiraan" berarti level tersebut tidak disebut oleh sumber.
+
+## Hal yang perlu diketahui
+
+- Belum ada materi N3–N1, teks bacaan, rekaman audio, atau contoh kalimat, karena tidak ada di bahan sumber. Mendengar memakai suara Jepang bawaan perangkat (Text-to-Speech).
+- Battle dinilai di server (waktu, jawaban, skor, rating). Arti kartu tetap bisa dilihat pengguna di pustaka, jadi ini tidak mencegah orang mencontek secara manual atau dengan skrip.
+- Jadwal FSRS dihitung di perangkat, lalu disimpan ke server. XP dibatasi per hari di server.
+- Offline: kartu yang sudah tersimpan bisa direview, dan hasilnya dikirim saat online. Latihan, battle, dan fitur sosial butuh internet.
+- Logo resmi Claude dan ChatGPT: unduh dari halaman brand masing-masing, simpan sebagai `public/brand/claude.svg` dan `public/brand/chatgpt.svg`. Tanpa file itu, halaman Tentang menampilkan namanya saja.
+- Penyebutan LPKS X-JAPAN, Claude, dan ChatGPT bukan klaim kemitraan atau dukungan resmi. Pastikan LPK mengizinkan materinya dibagikan sebelum dipublikasikan.
+- Instagram anggota tim diisi di `src/team.ts`.
+
+## Pengembangan lokal (opsional, butuh Node 20.19+)
+
+```bash
+npm install
+npm run dev
+npm run build
+```

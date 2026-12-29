@@ -1,0 +1,47 @@
+import { go } from '../lib/router'
+import { useT, useSettings } from '../lib/settings'
+import { useStore, pendingCount } from '../lib/data'
+import { levelOf, xpForLevel, league } from '../lib/types'
+import { Page, Progress, ErrorBox, Loading } from '../components/ui'
+import Avatar from '../components/Avatar'
+
+export default function Home() {
+  const t = useT()
+  const { settings } = useSettings()
+  const { profile, cards, states, loading, error, refresh } = useStore()
+  if (!profile) return loading ? <Loading /> : <Page title="PokiPoki"><ErrorBox error={error ?? t('Profil belum termuat', 'Profile not loaded')} retry={refresh} /></Page>
+  const now = Date.now()
+  const due = cards.filter((c) => { const s = states.get(c.id); return s && new Date(s.due).getTime() <= now }).length
+  const today = new Date().toDateString()
+  const newToday = [...states.values()].filter((s) => s.reps === 1 && new Date(s.last_review).toDateString() === today).length
+  const fresh = Math.max(0, Math.min(settings.newPerDay - newToday, cards.filter((c) => !states.has(c.id)).length))
+  const level = levelOf(profile.xp), lo = xpForLevel(level), hi = xpForLevel(level + 1)
+  const jakarta = (d: number) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+  const alive = profile.last_active === jakarta(now) || profile.last_active === jakarta(now - 864e5)
+  const week = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * 864e5))
+  const studied = new Set([...states.values()].map((s) => new Date(s.last_review).toDateString()))
+  return (
+    <Page title={<>{t('Halo,', 'Hi,')} <span className="dim">{profile.display_name}</span></>} action={<button className="bare" onClick={() => go('/me')}><Avatar id={profile.avatar} frame={profile.frame} accessory={profile.accessory} size={52} /></button>}>
+      {error && <ErrorBox error={error} retry={refresh} />}
+      {pendingCount() > 0 && <div className="notice">{pendingCount()} {t('jawaban menunggu sinkron', 'answers waiting to sync')}</div>}
+      <div className="stats3">
+        <div><b>{alive ? profile.streak : 0}🔥</b><small>Streak</small></div>
+        <div><b>{level}</b><small>Level</small></div>
+        <div><b>{league(profile.rating).icon} {profile.rating}</b><small>{league(profile.rating).name}</small></div>
+      </div>
+      <Progress value={profile.xp - lo} max={hi - lo} />
+      <p className="muted small-text">{profile.xp} XP · {hi - profile.xp} {t('lagi ke level', 'to level')} {level + 1}</p>
+      <div className="week">{week.map((d) => <div key={d.toISOString()} className={`${studied.has(d.toDateString()) ? 'done' : ''} ${d.toDateString() === today ? 'today' : ''}`}><i />{d.toLocaleDateString(settings.lang, { weekday: 'short' })}<b>{d.getDate()}</b></div>)}</div>
+      <section className="hero-card">
+        <div><h2>{due + fresh} {t('kartu menunggu', 'cards waiting')}</h2><p>{due} {t('ulang', 'review')} · {fresh} {t('baru', 'new')}</p></div>
+        <button className="btn invert big" disabled={!due && !fresh} onClick={() => go('/study/due')}>{t('Mulai', 'Start')} →</button>
+      </section>
+      {!loading && cards.length === 0 && <div className="notice">{t('Belum ada materi yang diterbitkan.', 'No material has been published yet.')} {profile.role === 'admin' && <a href="#/admin">{t('Buka panel admin', 'Open admin panel')}</a>}</div>}
+      <div className="grid2">
+        {([['learn', '🗺️', t('Jalur belajar', 'Guided path'), 'N5 → N1'], ['decks', '🃏', 'Deck', t('Buat & impor', 'Create & import')], ['quests', '🏆', 'Quest', t('Harian & mingguan', 'Daily & weekly')], ['ranks', '📈', t('Peringkat', 'Ranking'), 'Leaderboard'], ['friends', '👥', t('Teman', 'Friends'), t('Ajak battle', 'Challenge')], ['stats', '📊', t('Statistik', 'Statistics'), 'Retention']] as const).map(([p, i, h, s]) => (
+          <button key={p} className="card tile" onClick={() => go('/' + p)}><span className="state-icon">{i}</span><b>{h}</b><small className="muted">{s}</small></button>
+        ))}
+      </div>
+    </Page>
+  )
+}

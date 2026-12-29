@@ -1,0 +1,90 @@
+import { createContext, useContext } from 'react'
+import { createEmptyCard, fsrs, generatorParameters, type Card as FCard, type Grade } from 'ts-fsrs'
+import { supabase, fetchAll, rpc } from './supabase'
+import { CARD_COLUMNS, type Card, type Profile, type ReviewState } from './types'
+import { readJSON, writeJSON } from './settings'
+
+export type Store = {
+  userId: string | null
+  profile: Profile | null
+  cards: Card[]
+  states: Map<number, ReviewState>
+  loading: boolean
+  error: string | null
+  refresh: () => Promise<void>
+  refreshProfile: () => Promise<void>
+  review: (card: Card, rating: Grade) => Promise<{ state: ReviewState; xp: number }>
+}
+export const StoreContext = createContext<Store>(null!)
+export const useStore = () => useContext(StoreContext)
+
+const scheduler = fsrs(generatorParameters({ request_retention: 0.9, enable_fuzz: true }))
+
+function toFsrs(s: ReviewState | undefined, now: Date): FCard {
+  if (!s) return createEmptyCard(now)
+  return { ...s, due: new Date(s.due), last_review: new Date(s.last_review) } as unknown as FCard
+}
+export function schedule(cardId: number, prev: ReviewState | undefined, rating: Grade, now = new Date()): ReviewState {
+  const { card } = scheduler.next(toFsrs(prev, now), now, rating)
+  return {
+    card_id: cardId, due: card.due.toISOString(), stability: card.stability, difficulty: card.difficulty,
+    elapsed_days: card.elapsed_days, scheduled_days: card.scheduled_days, learning_steps: card.learning_steps,
+    reps: card.reps, lapses: card.lapses, state: card.state, last_review: now.toISOString(),
+  }
+}
+
+export async function loadCards(userId: string | null): Promise<Card[]> {
+  return fetchAll<Card>((from, to) => {
+    let q = supabase.from('cards').select(CARD_COLUMNS)
+    // admins can read unpublished rows; the learning screens only use published and own cards
+    q = userId ? q.or(`owner_id.eq.${userId},status.eq.approved`) : q
+    return q.order('id').range(from, to)
+  })
+}
+export async function loadStates(): Promise<ReviewState[]> {
+  return fetchAll<ReviewState>((from, to) => supabase.from('review_states')
+    .select('card_id,due,stability,difficulty,elapsed_days,scheduled_days,learning_steps,reps,lapses,state,last_review')
+    .order('card_id').range(from, to))
+}
+
+// Offline outbox: reviews made without a connection are replayed in order later.
+type Pending = { card: number; rating: number; state: ReviewState; at: string; user: string }
+const OUTBOX = 'pp_outbox'
+export const pendingCount = () => readJSON<Pending[]>(OUTBOX, []).length
+export const queueReview = (p: Pending) => writeJSON(OUTBOX, [...readJSON<Pending[]>(OUTBOX, []), p])
+export const sendReview = (p: Pending) => rpc<{ xp: number }>('submit_review', { p_card: p.card, p_rating: p.rating, p_state: p.state, p_at: p.at })
+
+let flushing = false
+export async function flushOutbox(userId: string) {
+  if (flushing || !navigator.onLine) return
+  flushing = true
+  try {
+    for (;;) {
+      const all = readJSON<Pending[]>(OUTBOX, [])
+      const next = all.find((p) => p.user === userId)
+      if (!next) break
+      try { await sendReview(next) } catch (e) {
+        const code = (e as { code?: string }).code
+        if (!code) break // network problem: try again later; database refusals are dropped
+      }
+      writeJSON(OUTBOX, readJSON<Pending[]>(OUTBOX, []).filter((p) => !(p.card === next.card && p.at === next.at)))
+    }
+  } finally { flushing = false }
+}
+
+export function shuffle<T>(list: T[]): T[] {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] }
+  return a
+}
+
+export const UNIT_SIZE = 10
+const CATEGORY_ORDER = ['kosakata', 'verb', 'adj_i', 'adj_na', 'kanji', 'safety', 'expression']
+/** Guided path: official cards of a level, grouped by category, in fixed units of ten. */
+export function unitsFor(cards: Card[], level: string) {
+  const list = cards.filter((c) => !c.owner_id && (level === 'safety' ? c.category === 'safety' : c.level === level && c.category !== 'safety'))
+    .sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || a.id - b.id)
+  const units: Card[][] = []
+  for (let i = 0; i < list.length; i += UNIT_SIZE) units.push(list.slice(i, i + UNIT_SIZE))
+  return units
+}
