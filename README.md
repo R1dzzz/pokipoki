@@ -1,7 +1,7 @@
 # PokiPoki
 
 Web app belajar bahasa Jepang (Jepang → Indonesia), gratis selamanya, oleh **DYSTANCEE WORKS**.
-Flashcard FSRS, jalur terpandu N5–N1, latihan, deck pribadi, XP/quest/koleksi, teman, peringkat, dan battle real-time. Bisa dipasang sebagai aplikasi (PWA).
+Flashcard FSRS, jalur terpandu bertahap (N5 dan N4 terisi; N3–N1 masih kosong), latihan, deck pribadi, XP/quest/koleksi, teman, peringkat, dan battle real-time. Bisa dipasang sebagai aplikasi (PWA).
 
 ## Struktur proyek
 
@@ -34,7 +34,7 @@ Catatan: proyek Supabase gratis dijeda otomatis kalau lama tidak dipakai. Aktifk
 
 ### Memakai proyek Supabase lain
 
-Buat proyek baru, buka **SQL Editor**, jalankan `0001_schema.sql`, `0002_game.sql`, `0003_battle.sql` berurutan, lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di Vercel.
+Buat proyek baru, buka **SQL Editor**, jalankan semua file di `supabase/migrations/` berurutan (`0001` sampai `0004`), lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di Vercel.
 
 Kunci *publishable/anon* memang aman berada di browser; aksesnya dibatasi Row Level Security. **Jangan** pernah memasukkan kunci `service_role`/`secret` ke aplikasi atau GitHub.
 
@@ -75,6 +75,13 @@ File materi (`pokipoki-materi.json`) sengaja **tidak** disimpan di repo.
 Impor TXT/CSV/PDF memakai format per baris `Jepang | cara baca | arti`.
 
 Label level "perkiraan" berarti level tersebut tidak disebut oleh sumber.
+
+## Urutan belajar
+
+Kata Benda 150 → Kata Kerja 60 → Kata Sifat 60 → Kata Benda Tambahan → Kata Kerja Tambahan → Kata Sifat Tambahan → Kanji N5 → Kata Sifat JLPT N5 → Perubahan Kata Kerja → Kanji N4. Kanji Larangan ada di tab K3.
+
+Urutan di dalam tiap tahap mengikuti urutan baris di file sumber. Kata yang sudah muncul di tahap sebelumnya tidak diulang.
+Nama tahap ada di `STAGES` pada `src/lib/data.ts`; posisi kartu disimpan di kolom `ord` (tahap × 10000 + nomor urut).
 
 ## Hal yang perlu diketahui
 

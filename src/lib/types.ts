@@ -13,8 +13,9 @@ export type Card = {
   extra: { group?: number; te?: string; dict?: string; nai?: string; ta?: string } | null
   example_jp: string | null
   example_id: string | null
+  ord: number | null
 }
-export const CARD_COLUMNS = 'id,owner_id,written,reading,meaning,alt,category,tags,level,level_source,origin,extra,example_jp,example_id'
+export const CARD_COLUMNS = 'id,owner_id,written,reading,meaning,alt,category,tags,level,level_source,origin,extra,example_jp,example_id,ord'
 
 export type Profile = {
   id: string; display_name: string; friend_code: string; role: 'user' | 'admin'

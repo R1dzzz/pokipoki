@@ -3,10 +3,10 @@ import { go } from '../lib/router'
 import { useT, useSettings } from '../lib/settings'
 import { useStore, shuffle } from '../lib/data'
 import { rpc } from '../lib/supabase'
-import { LEVELS, type Card } from '../lib/types'
+import { type Card } from '../lib/types'
 import { hasKanji, isKana, romajiToKana, toHiragana } from '../lib/kana'
 import { speak, canSpeak, hasJapaneseVoice } from '../lib/speech'
-import { Page, Japanese, Empty, Progress } from '../components/ui'
+import { LevelOptions, Page, Japanese, Empty, Progress } from '../components/ui'
 
 const MODES = ['quiz', 'reverse', 'listening', 'kanji', 'typing', 'conjugation'] as const
 type Mode = (typeof MODES)[number]
@@ -51,7 +51,7 @@ export default function Practice({ mode }: { mode: string }) {
   const base = cards.filter((c) => (!level || c.level === level) && (!onlySeen || states.has(c.id)))
   return (
     <Page title={t('Pusat latihan', 'Practice Center')}>
-      <div className="row"><select value={level} onChange={(e) => setLevel(e.target.value)}><option value="">{t('Semua level', 'All levels')}</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select>
+      <div className="row"><select value={level} onChange={(e) => setLevel(e.target.value)}><LevelOptions cards={cards} /></select>
         <label className="check"><input type="checkbox" checked={onlySeen} onChange={(e) => setOnlySeen(e.target.checked)} />{t('Hanya yang sudah dipelajari', 'Only studied cards')}</label></div>
       <div className="grid2">{MODES.map((m) => {
         const n = pool(base, m).length

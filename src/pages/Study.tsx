@@ -26,7 +26,7 @@ function useQueue(scope: string) {
     const [kind, a, b] = scope.split('-')
     if (scope === 'guest') setQueue(cards.slice(0, 10))
     else if (kind === 'due') setQueue(mix(cards, newLeft).slice(0, 100))
-    else if (kind === 'unit') { const u = unitsFor(cards, a)[Number(b)] ?? []; const q = mix(u, u.length); setQueue(q.length ? q : u) }
+    else if (kind === 'unit') { const u = unitsFor(cards, a)[Number(b)]?.cards ?? []; const q = mix(u, u.length); setQueue(q.length ? q : u) }
     else if (kind === 'filter') setQueue(mix(cards.filter((c) => !c.owner_id && (a === 'all' || c.level === a) && (b === 'all' || c.category === scope.split('-').slice(2).join('-'))), 20).slice(0, 60))
     else if (kind === 'deck') {
       supabase.from('deck_items').select('card_id').eq('deck_id', scope.slice(5)).then(({ data, error }) => {

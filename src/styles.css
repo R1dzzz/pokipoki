@@ -115,3 +115,6 @@ blockquote { border-left:3px solid var(--accent); padding-left:.7rem; text-align
 @keyframes spin { to { transform:rotate(360deg) } }
 @keyframes fan { from { transform:translateY(60px); opacity:0 } }
 [data-motion=full] .node:not(:disabled):not(.done) { animation:bob 2.4s ease-in-out infinite } @keyframes bob { 50% { margin-top:-6px; margin-bottom:6px } }
+
+.chips button.empty:not(.on) { opacity:.45 }
+.stage { display:flex; flex-direction:column; gap:.8rem; margin-bottom:.6rem } .stage > button { text-align:left }

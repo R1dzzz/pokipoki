@@ -3,8 +3,8 @@ import { supabase, rpc } from '../lib/supabase'
 import { go } from '../lib/router'
 import { useT } from '../lib/settings'
 import { useStore } from '../lib/data'
-import { LEVELS, league } from '../lib/types'
-import { Page, Tabs, Empty, Loading, ErrorBox, useAsync, errorText, Progress } from '../components/ui'
+import { league } from '../lib/types'
+import { LevelOptions, Page, Tabs, Empty, Loading, ErrorBox, useAsync, errorText, Progress } from '../components/ui'
 import Avatar from '../components/Avatar'
 
 export default function Battle({ id }: { id: string }) {
@@ -15,7 +15,7 @@ type History = { id: string; mode: string; finished_at: string; my_score: number
 
 function Lobby() {
   const t = useT()
-  const { profile } = useStore()
+  const { profile, cards } = useStore()
   const [mode, setMode] = useState<'casual' | 'ranked'>('casual')
   const [level, setLevel] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const history = useAsync(() => rpc<History[]>('battle_history'))
@@ -30,7 +30,7 @@ function Lobby() {
       <Tabs value={mode} onChange={setMode} items={[['casual', 'Casual'], ['ranked', 'Ranked']]} />
       <section className="card stack">
         <p className="muted">{mode === 'ranked' ? t('Menang menaikkan rating liga. Lawan yang sama hanya mengubah rating 3 kali sehari.', 'Wins raise your league rating. The same opponent only counts 3 times a day.') : t('Santai, tanpa mengubah rating.', 'Relaxed, rating is unaffected.')} {t('10 soal, 12 detik per soal, jawaban cepat dapat bonus.', '10 questions, 12 seconds each, faster answers score more.')}</p>
-        <select value={level} onChange={(e) => setLevel(e.target.value)}><option value="">{t('Semua level', 'All levels')}</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select>
+        <select value={level} onChange={(e) => setLevel(e.target.value)}><LevelOptions cards={cards} /></select>
         {error && <ErrorBox error={error} />}
         <button className="btn primary big" onClick={find} disabled={busy}>⚔ {t('Cari lawan', 'Find match')}</button>
         <button className="btn" onClick={() => go('/friends')}>👥 {t('Ajak teman', 'Invite a friend')}</button>

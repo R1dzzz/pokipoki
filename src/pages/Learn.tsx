@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
 import { go } from '../lib/router'
 import { useT } from '../lib/settings'
-import { useStore, unitsFor } from '../lib/data'
+import { useStore, unitsFor, STAGES, type Unit } from '../lib/data'
 import { LEVELS } from '../lib/types'
 import { supabase } from '../lib/supabase'
-import { Page, Tabs, Progress, Empty, Japanese, LevelBadge, categoryName, useAsync, Loading, ErrorBox } from '../components/ui'
+import { Page, Tabs, Progress, Empty, Japanese, LevelBadge, LevelOptions, categoryName, useAsync, Loading, ErrorBox } from '../components/ui'
 
 export default function Learn() {
   const t = useT()
@@ -22,25 +22,48 @@ function Path() {
   const { cards, states, loading } = useStore()
   const [level, setLevel] = useState<string>(() => sessionStorage.getItem('pp_level') ?? 'N5')
   const units = useMemo(() => unitsFor(cards, level), [cards, level])
+  const filled = useMemo(() => new Set([...LEVELS, 'safety'].filter((l) => unitsFor(cards, l).length > 0)), [cards])
+  const [open, setOpen] = useState<Record<string, boolean>>({})
   if (loading) return <Loading />
-  const seen = units.map((u) => u.filter((c) => states.has(c.id)).length)
+  const seen = units.map((u) => u.cards.filter((c) => states.has(c.id)).length)
+  const stages = [...new Set(units.map((u) => u.stage))]
+  // the stage to continue: the first one that still has unseen cards
+  const current = units.find((u) => seen[u.index] < u.cards.length)?.stage ?? stages[0]
+
+  const node = (u: Unit) => {
+    const i = u.index
+    const locked = i > 0 && seen[i - 1] < units[i - 1].cards.length * 0.8 && seen[i] === 0
+    const done = seen[i] === u.cards.length
+    const mature = u.cards.filter((c) => (states.get(c.id)?.state ?? 0) === 2).length
+    return (
+      <li key={i} style={{ ['--x' as string]: Math.round(Math.sin(i * 0.9) * 20) + 'px' }}>
+        <button className={`node ${done ? 'done' : ''}`} disabled={locked} onClick={() => go(`/study/unit-${level}-${i}`)} aria-label={`Unit ${u.number}`}>{locked ? '🔒' : done ? '★' : u.number}</button>
+        <div className="grow"><b>Unit {u.number}</b> <small className="muted">{categoryName(u.cards[0].category, t)}</small>
+          <p className="muted small-text" lang="ja">{u.cards.slice(0, 4).map((c) => c.written).join('・')}…</p>
+          <Progress value={seen[i]} max={u.cards.length} /><small className="muted">{seen[i]}/{u.cards.length} {t('dipelajari', 'seen')} · {mature} {t('dikuasai', 'in review')}</small></div>
+      </li>)
+  }
   return (
     <>
-      <div className="chips">{[...LEVELS, 'safety'].map((l) => <button key={l} className={l === level ? 'on' : ''} onClick={() => { setLevel(l); sessionStorage.setItem('pp_level', l) }}>{l === 'safety' ? '⚠️ K3' : l}</button>)}</div>
-      {units.length === 0 ? <Empty title={t('Belum ada materi', 'No material yet')}>{t('Materi level ini akan muncul setelah admin menerbitkannya.', 'This level appears once an admin publishes material for it.')}</Empty> : (
-        <ol className="path">{units.map((u, i) => {
-          const locked = i > 0 && seen[i - 1] < units[i - 1].length * 0.8 && seen[i] === 0
-          const done = seen[i] === u.length
-          const mature = u.filter((c) => (states.get(c.id)?.state ?? 0) === 2).length
-          return (
-            <li key={i} style={{ ['--x' as string]: Math.round(Math.sin(i * 0.9) * 20) + 'px' }}>
-              <button className={`node ${done ? 'done' : ''}`} disabled={locked} onClick={() => go(`/study/unit-${level}-${i}`)} aria-label={`Unit ${i + 1}`}>{locked ? '🔒' : done ? '★' : i + 1}</button>
-              <div className="grow"><b>Unit {i + 1}</b> <small className="muted">{categoryName(u[0].category, t)}</small>
-                <p className="muted small-text" lang="ja">{u.slice(0, 4).map((c) => c.written).join('・')}…</p>
-                <Progress value={seen[i]} max={u.length} /><small className="muted">{seen[i]}/{u.length} {t('dipelajari', 'seen')} · {mature} {t('dikuasai', 'in review')}</small></div>
-            </li>)
-        })}</ol>
-      )}
+      <div className="chips">{[...LEVELS, 'safety'].map((l) => <button key={l} className={`${l === level ? 'on' : ''} ${filled.has(l) ? '' : 'empty'}`} onClick={() => { setLevel(l); sessionStorage.setItem('pp_level', l) }}>{l === 'safety' ? '⚠️ K3' : l}</button>)}</div>
+      {units.length === 0 ? (
+        <Empty icon="📭" title={t(`${level === 'safety' ? 'K3' : level} masih kosong`, `${level === 'safety' ? 'Safety' : level} is still empty`)}>{t('Materinya belum ada. Bagian ini terisi kalau admin sudah menerbitkan materinya.', 'There is no material yet. It fills up once an admin publishes some.')}</Empty>
+      ) : stages.map((stage) => {
+        const part = units.filter((u) => u.stage === stage)
+        const total = part.reduce((n, u) => n + u.cards.length, 0)
+        const learned = part.reduce((n, u) => n + seen[u.index], 0)
+        const key = `${level}-${stage}`
+        const isOpen = open[key] ?? (stage === current || stages.length === 1)
+        const name = STAGES[stage] ? t(...STAGES[stage]) : t('Materi tambahan', 'More material')
+        return (
+          <section key={key} className="stage">
+            <button className="card row wide" aria-expanded={isOpen} onClick={() => setOpen({ ...open, [key]: !isOpen })}>
+              <div className="grow"><b>{STAGES[stage] && stage <= 9 ? `${stage}. ` : ''}{name}</b><Progress value={learned} max={total} /><small className="muted">{learned}/{total} {t('kartu', 'cards')}</small></div>
+              <span aria-hidden>{isOpen ? '▾' : '▸'}</span>
+            </button>
+            {isOpen && <ol className="path">{part.map(node)}</ol>}
+          </section>)
+      })}
     </>
   )
 }
@@ -64,7 +87,7 @@ function Library() {
       <input placeholder={t('Cari Jepang atau Indonesia…', 'Search Japanese or Indonesian…')} value={q} onChange={(e) => { setQ(e.target.value); setLimit(30) }} />
       <div className="row">
         <select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">{t('Semua kategori', 'All categories')}</option>{['kosakata', 'verb', 'adj_i', 'adj_na', 'kanji', 'safety'].map((c) => <option key={c} value={c}>{categoryName(c, t)}</option>)}</select>
-        <select value={level} onChange={(e) => setLevel(e.target.value)}><option value="">{t('Semua level', 'All levels')}</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select>
+        <select value={level} onChange={(e) => setLevel(e.target.value)}><LevelOptions cards={cards} /></select>
       </div>
       {decks.error && <ErrorBox error={decks.error} retry={decks.reload} />}
       {!!decks.data?.length && <select value={deck} onChange={(e) => setDeck(e.target.value)}><option value="">{t('Pilih deck untuk menambah kartu…', 'Pick a deck to add cards to…')}</option>{decks.data.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}

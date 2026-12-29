@@ -38,7 +38,8 @@ export async function loadCards(userId: string | null): Promise<Card[]> {
     let q = supabase.from('cards').select(CARD_COLUMNS)
     // admins can read unpublished rows; the learning screens only use published and own cards
     q = userId ? q.or(`owner_id.eq.${userId},status.eq.approved`) : q
-    return q.order('id').range(from, to)
+    // ord = the study ladder (stage * 10000 + line in the source file); cards without it come last
+    return q.order('ord').order('id').range(from, to)
   })
 }
 export async function loadStates(): Promise<ReviewState[]> {
@@ -79,12 +80,42 @@ export function shuffle<T>(list: T[]): T[] {
 }
 
 export const UNIT_SIZE = 10
-const CATEGORY_ORDER = ['kosakata', 'verb', 'adj_i', 'adj_na', 'kanji', 'safety', 'expression']
-/** Guided path: official cards of a level, grouped by category, in fixed units of ten. */
-export function unitsFor(cards: Card[], level: string) {
-  const list = cards.filter((c) => !c.owner_id && (level === 'safety' ? c.category === 'safety' : c.level === level && c.category !== 'safety'))
-    .sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || a.id - b.id)
-  const units: Card[][] = []
-  for (let i = 0; i < list.length; i += UNIT_SIZE) units.push(list.slice(i, i + UNIT_SIZE))
+/** The study ladder, lowest first. The number matches `ord / 10000` in the material pack. */
+export const STAGES: Record<number, [string, string]> = {
+  1: ['Kata Benda 150', 'Nouns 150'],
+  2: ['Kata Kerja 60', 'Verbs 60'],
+  3: ['Kata Sifat 60', 'Adjectives 60'],
+  4: ['Kata Benda Tambahan', 'Extra nouns'],
+  5: ['Kata Kerja Tambahan', 'Extra verbs'],
+  6: ['Kata Sifat Tambahan', 'Extra adjectives'],
+  7: ['Kanji N5', 'N5 kanji'],
+  8: ['Kata Sifat JLPT N5', 'JLPT N5 adjectives'],
+  9: ['Perubahan Kata Kerja', 'Verb conjugation'],
+  10: ['Kanji N4', 'N4 kanji'],
+  11: ['Kanji Larangan', 'Safety signs'],
+}
+export const OTHER_STAGE = 99 // official cards an admin added later
+export const stageOf = (c: Card) => (c.ord ? Math.floor(c.ord / 10000) : OTHER_STAGE)
+/** Which level tab of the guided path a card belongs to. */
+export function pathLevel(c: Card) {
+  if (c.category === 'safety') return 'safety'
+  const stage = stageOf(c)
+  return stage <= 9 ? 'N5' : stage === 10 ? 'N4' : c.level
+}
+export type Unit = { index: number; stage: number; number: number; cards: Card[] }
+/** Guided path: official cards of a tab, stage by stage, in fixed units of ten. */
+export function unitsFor(cards: Card[], level: string): Unit[] {
+  const list = cards.filter((c) => !c.owner_id && pathLevel(c) === level)
+    .sort((a, b) => (a.ord ?? Infinity) - (b.ord ?? Infinity) || a.id - b.id)
+  const units: Unit[] = []
+  for (const card of list) {
+    const stage = stageOf(card)
+    let unit = units[units.length - 1]
+    if (!unit || unit.stage !== stage || unit.cards.length >= UNIT_SIZE) {
+      unit = { index: units.length, stage, number: unit?.stage === stage ? unit.number + 1 : 1, cards: [] }
+      units.push(unit)
+    }
+    unit.cards.push(card)
+  }
   return units
 }

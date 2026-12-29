@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { go } from '../lib/router'
 import { useSettings, useT } from '../lib/settings'
 import { furigana, toRomaji } from '../lib/kana'
-import type { Card } from '../lib/types'
+import { LEVELS, type Card } from '../lib/types'
 
 export function Page({ title, sub, back, action, children }: { title: ReactNode; sub?: ReactNode; back?: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -73,3 +73,12 @@ export const categoryName = (c: string, t: (a: string, b: string) => string) => 
   kosakata: t('Kata benda & kosakata', 'Nouns & vocabulary'), verb: t('Kata kerja', 'Verbs'), adj_i: t('Kata sifat-I', 'I-adjectives'),
   adj_na: t('Kata sifat-NA', 'NA-adjectives'), kanji: 'Kanji', safety: t('Rambu keselamatan', 'Safety signs'), expression: t('Ungkapan', 'Expressions'),
 }[c] ?? c)
+
+/** Level filter options; levels without any published card are shown as empty and can't be picked. */
+export function LevelOptions({ cards }: { cards: Card[] }) {
+  const t = useT()
+  return <>
+    <option value="">{t('Semua level', 'All levels')}</option>
+    {LEVELS.map((l) => { const has = cards.some((c) => !c.owner_id && c.level === l); return <option key={l} value={l} disabled={!has}>{l}{has ? '' : t(' — kosong', ' — empty')}</option> })}
+  </>
+}
