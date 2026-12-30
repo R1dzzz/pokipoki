@@ -4,6 +4,7 @@ import { useT } from '../lib/settings'
 import { useStore, unitsFor, STAGES, type Unit } from '../lib/data'
 import { LEVELS } from '../lib/types'
 import { supabase } from '../lib/supabase'
+import Icon from '../components/Icon'
 import { Page, Tabs, Progress, Empty, Japanese, LevelBadge, LevelOptions, categoryName, useAsync, Loading, ErrorBox } from '../components/ui'
 
 export default function Learn() {
@@ -37,7 +38,7 @@ function Path() {
     const mature = u.cards.filter((c) => (states.get(c.id)?.state ?? 0) === 2).length
     return (
       <li key={i} style={{ ['--x' as string]: Math.round(Math.sin(i * 0.9) * 20) + 'px' }}>
-        <button className={`node ${done ? 'done' : ''}`} disabled={locked} onClick={() => go(`/study/unit-${level}-${i}`)} aria-label={`Unit ${u.number}`}>{locked ? '🔒' : done ? '★' : u.number}</button>
+        <button className={`node ${done ? 'done' : ''}`} disabled={locked} onClick={() => go(`/study/unit-${level}-${i}`)} aria-label={`Unit ${u.number}`}>{locked ? <Icon name="lock-simple-fill" /> : done ? <Icon name="star-fill" size={24} /> : u.number}</button>
         <div className="grow"><b>Unit {u.number}</b> <small className="muted">{categoryName(u.cards[0].category, t)}</small>
           <p className="muted small-text" lang="ja">{u.cards.slice(0, 4).map((c) => c.written).join('・')}…</p>
           <Progress value={seen[i]} max={u.cards.length} /><small className="muted">{seen[i]}/{u.cards.length} {t('dipelajari', 'seen')} · {mature} {t('dikuasai', 'in review')}</small></div>
@@ -45,9 +46,9 @@ function Path() {
   }
   return (
     <>
-      <div className="chips">{[...LEVELS, 'safety'].map((l) => <button key={l} className={`${l === level ? 'on' : ''} ${filled.has(l) ? '' : 'empty'}`} onClick={() => { setLevel(l); sessionStorage.setItem('pp_level', l) }}>{l === 'safety' ? '⚠️ K3' : l}</button>)}</div>
+      <div className="chips">{[...LEVELS, 'safety'].map((l) => <button key={l} className={`${l === level ? 'on' : ''} ${filled.has(l) ? '' : 'empty'}`} onClick={() => { setLevel(l); sessionStorage.setItem('pp_level', l) }}>{l === 'safety' ? <><Icon name="warning" size={15} /> K3</> : l}</button>)}</div>
       {units.length === 0 ? (
-        <Empty icon="📭" title={t(`${level === 'safety' ? 'K3' : level} masih kosong`, `${level === 'safety' ? 'Safety' : level} is still empty`)}>{t('Materinya belum ada. Bagian ini terisi kalau admin sudah menerbitkan materinya.', 'There is no material yet. It fills up once an admin publishes some.')}</Empty>
+        <Empty icon="tray-duotone" title={t(`${level === 'safety' ? 'K3' : level} masih kosong`, `${level === 'safety' ? 'Safety' : level} is still empty`)}>{t('Materinya belum ada. Bagian ini terisi kalau admin sudah menerbitkan materinya.', 'There is no material yet. It fills up once an admin publishes some.')}</Empty>
       ) : stages.map((stage) => {
         const part = units.filter((u) => u.stage === stage)
         const total = part.reduce((n, u) => n + u.cards.length, 0)
@@ -59,7 +60,7 @@ function Path() {
           <section key={key} className="stage">
             <button className="card row wide" aria-expanded={isOpen} onClick={() => setOpen({ ...open, [key]: !isOpen })}>
               <div className="grow"><b>{STAGES[stage] && stage <= 9 ? `${stage}. ` : ''}{name}</b><Progress value={learned} max={total} /><small className="muted">{learned}/{total} {t('kartu', 'cards')}</small></div>
-              <span aria-hidden>{isOpen ? '▾' : '▸'}</span>
+              <Icon name="caret-down" className={`caret ${isOpen ? 'open' : ''}`} />
             </button>
             {isOpen && <ol className="path">{part.map(node)}</ol>}
           </section>)
@@ -97,7 +98,7 @@ function Library() {
       <ul className="list">{list.slice(0, limit).map((c) => (
         <li key={c.id} className="card row">
           <div className="grow"><Japanese card={c} /><div>{c.meaning}</div><LevelBadge card={c} /></div>
-          {deck && <button className="icon-btn" onClick={() => add(c.id)} aria-label="Add">＋</button>}
+          {deck && <button className="icon-btn" onClick={() => add(c.id)} aria-label="Add"><Icon name="plus" /></button>}
         </li>))}</ul>
       {list.length > limit && <button className="btn" onClick={() => setLimit(limit + 50)}>{t('Tampilkan lagi', 'Show more')}</button>}
     </>

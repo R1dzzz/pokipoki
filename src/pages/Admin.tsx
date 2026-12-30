@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { supabase, rpc } from '../lib/supabase'
+import Icon from '../components/Icon'
+import { Name } from '../components/Name'
 import { useT } from '../lib/settings'
 import { useStore } from '../lib/data'
 import { parseLines, pdfText } from '../lib/importer'
@@ -14,10 +16,10 @@ export default function Admin() {
   const t = useT()
   const { profile } = useStore()
   const [tab, setTab] = useState<'review' | 'import' | 'team'>('review')
-  if (profile?.role !== 'admin') return <Page title="Admin" back="/"><Empty icon="🔒" title={t('Khusus admin', 'Admins only')} /></Page>
+  if (profile?.role !== 'admin') return <Page title="Admin" back="/"><Empty icon="lock-simple" title={t('Khusus admin', 'Admins only')} /></Page>
   return (
     <Page title="Admin" back="/me">
-      <Tabs value={tab} onChange={setTab} items={[['review', t('Tinjau materi', 'Review')], ['import', t('Impor', 'Import')], ...(profile.is_owner ? [['team', t('Kelola admin', 'Admins')] as ['team', string]] : [])]} />
+      <Tabs value={tab} onChange={setTab} items={[['review', t('Tinjau materi', 'Review')], ['import', t('Impor', 'Import')], ['team', t('Admin & centang', 'Admins')]]} />
       {tab === 'review' ? <Review /> : tab === 'import' ? <Import /> : <Team />}
     </Page>
   )
@@ -82,13 +84,13 @@ function Review() {
       <div className="chips">{(Object.keys(labels) as Filter[]).map((f) => <button key={f} className={f === filter ? 'on' : ''} onClick={() => { setFilter(f); setPage(0) }}>{labels[f]} {counts.data?.[f] ?? ''}</button>)}</div>
       <input placeholder={t('Cari…', 'Search…')} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} />
       <div className="row wrap">
-        {(filter === 'clean' || filter === 'ai') && !!counts.data?.[filter] && <button className="btn primary" disabled={busy} onClick={bulk}>✓ {t('Setujui semua', 'Approve all')} ({counts.data[filter]})</button>}
-        {filter === 'approved' && <button className="btn" disabled={busy} onClick={pickSample}>🎲 {t('Pilih 10 kartu tamu', 'Pick 10 guest cards')}</button>}
+        {(filter === 'clean' || filter === 'ai') && !!counts.data?.[filter] && <button className="btn primary" disabled={busy} onClick={bulk}><Icon name="check" /> {t('Setujui semua', 'Approve all')} ({counts.data[filter]})</button>}
+        {filter === 'approved' && <button className="btn" disabled={busy} onClick={pickSample}><Icon name="dice-five" /> {t('Pilih 10 kartu tamu', 'Pick 10 guest cards')}</button>}
       </div>
       {filter === 'ai' && <div className="notice">{t('Cara baca dan arti di daftar ini dibuat AI karena sumbernya hanya berisi kanji. Periksa sebelum menyetujui.', 'Readings and meanings here were drafted by AI because the source lists only kanji. Check before approving.')}</div>}
       {msg && <div className="notice">{msg}</div>}
       {(error || rows.error || counts.error) && <ErrorBox error={error || rows.error || counts.error!} retry={reload} />}
-      {!rows.data ? !rows.error && <Loading /> : rows.data.length === 0 ? <Empty icon="✅" title={t('Daftar kosong', 'Nothing here')} /> :
+      {!rows.data ? !rows.error && <Loading /> : rows.data.length === 0 ? <Empty icon="check-circle" title={t('Daftar kosong', 'Nothing here')} /> :
         <ul className="list">{rows.data.map((r) => (
           <li key={r.id} className="card stack tight">
             {edit?.id === r.id ? (
@@ -98,25 +100,25 @@ function Review() {
                 <input value={edit.meaning} onChange={(e) => setEdit({ ...edit, meaning: e.target.value })} required />
                 <div className="row"><select value={edit.level ?? ''} onChange={(e) => setEdit({ ...edit, level: e.target.value || null })}><option value="">—</option>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select>
                   <select value={edit.category} onChange={(e) => setEdit({ ...edit, category: e.target.value })}>{['kosakata', 'verb', 'adj_i', 'adj_na', 'kanji', 'safety', 'expression'].map((c) => <option key={c} value={c}>{categoryName(c, t)}</option>)}</select></div>
-                <div className="row"><button className="btn primary small">{t('Simpan', 'Save')}</button><button type="button" className="btn small" onClick={() => setEdit(null)}>✕</button></div>
+                <div className="row"><button className="btn primary small">{t('Simpan', 'Save')}</button><button type="button" className="btn small" aria-label={t('Batal', 'Cancel')} onClick={() => setEdit(null)}><Icon name="x" /></button></div>
               </form>
             ) : (
               <>
                 <div><span className="jp" lang="ja">{r.written}</span> <span className="muted" lang="ja">{r.reading !== r.written && r.reading}</span></div>
                 <div>{r.meaning}</div>
-                <small className="muted">{categoryName(r.category, t)} · {r.level ?? '—'}{r.level_source === 'suggested' ? ' (' + t('perkiraan', 'estimate') + ')' : ''} {r.is_guest && '· 👤 ' + t('tamu', 'guest')}<br />{r.sources.join(' • ')}</small>
-                {r.flag && <div className="notice bad"><span className="grow">⚠️ {r.flag}{r.fix && <> — {t('usulan', 'suggestion')}: <b>{Object.values(r.fix).join(' ')}</b></>}</span>
+                <small className="muted">{categoryName(r.category, t)} · {r.level ?? '—'}{r.level_source === 'suggested' ? ' (' + t('perkiraan', 'estimate') + ')' : ''} {r.is_guest && '· ' + t('tamu', 'guest')}<br />{r.sources.join(' • ')}</small>
+                {r.flag && <div className="notice bad"><Icon name="warning" /><span className="grow">{r.flag}{r.fix && <> — {t('usulan', 'suggestion')}: <b>{Object.values(r.fix).join(' ')}</b></>}</span>
                   {r.fix && <button className="btn small" onClick={() => update(r.id, { ...r.fix, flag: null, fix: null })}>{t('Pakai', 'Apply')}</button>}</div>}
                 {r.dup && <small className="notice">{r.dup}</small>}
                 <div className="row">
-                  {r.status !== 'approved' && <button className="btn small primary" disabled={busy} onClick={() => update(r.id, { status: 'approved' })}>✓ {t('Setujui', 'Approve')}</button>}
-                  {r.status !== 'rejected' && <button className="btn small" disabled={busy} onClick={() => update(r.id, { status: 'rejected', is_guest: false })}>✕ {t('Tolak', 'Reject')}</button>}
-                  <button className="btn small" onClick={() => setEdit(r)}>✎ Edit</button>
+                  {r.status !== 'approved' && <button className="btn small primary" disabled={busy} onClick={() => update(r.id, { status: 'approved' })}><Icon name="check" /> {t('Setujui', 'Approve')}</button>}
+                  {r.status !== 'rejected' && <button className="btn small" disabled={busy} onClick={() => update(r.id, { status: 'rejected', is_guest: false })}><Icon name="x" /> {t('Tolak', 'Reject')}</button>}
+                  <button className="btn small" onClick={() => setEdit(r)}><Icon name="pencil-simple" /> Edit</button>
                 </div>
               </>
             )}
           </li>))}</ul>}
-      <div className="row between"><button className="btn small" disabled={page === 0} onClick={() => setPage(page - 1)}>←</button><small className="muted">{t('Halaman', 'Page')} {page + 1}</small><button className="btn small" disabled={(rows.data?.length ?? 0) < 30} onClick={() => setPage(page + 1)}>→</button></div>
+      <div className="row between"><button className="btn small" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="Previous"><Icon name="arrow-left" /></button><small className="muted">{t('Halaman', 'Page')} {page + 1}</small><button className="btn small" disabled={(rows.data?.length ?? 0) < 30} onClick={() => setPage(page + 1)} aria-label="Next"><Icon name="arrow-right" /></button></div>
     </>
   )
 }
@@ -177,11 +179,11 @@ function Import() {
   })
   return (
     <>
-      <section className="card stack"><h3>📦 {t('Paket materi awal', 'Initial material pack')}</h3>
+      <section className="card stack"><h3><Icon name="package-duotone" /> {t('Paket materi awal', 'Initial material pack')}</h3>
         <p className="muted small-text">{t('Pilih file pokipoki-materi.json. Aman diulang: kartu yang sudah ada dilewati.', 'Choose pokipoki-materi.json. Safe to repeat: existing cards are skipped.')}</p>
         <input type="file" accept=".json,application/json" disabled={busy} onChange={(e) => pack(e.target.files?.[0])} />
       </section>
-      <section className="card stack"><h3>📄 TXT / CSV / PDF</h3>
+      <section className="card stack"><h3><Icon name="file-arrow-up-duotone" /> TXT / CSV / PDF</h3>
         <p className="muted small-text">{t('Format per baris: Jepang | cara baca | arti. Periksa teks hasil PDF; tata letak kolom bisa bergeser.', 'Per line: Japanese | reading | meaning. Check PDF text; columns can shift.')}</p>
         <input type="file" accept=".txt,.csv,.tsv,.pdf" disabled={busy} onChange={(e) => read(e.target.files?.[0])} />
         <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} />
@@ -197,47 +199,61 @@ function Import() {
   )
 }
 
-type AdminRow = { id: string; email: string; display_name: string; is_owner: boolean }
+type AdminRow = { id: string; email: string; display_name: string; is_owner: boolean; verified: boolean }
 
-/** Owner only: the server rejects these calls from anyone else. */
+/** Blue check, photo moderation and (owner only) who is an admin. The server re-checks every call. */
 function Team() {
   const t = useT()
-  const [email, setEmail] = useState(''), [msg, setMsg] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
-  const admins = useAsync(async () => {
-    const { data, error } = await supabase.rpc('list_admins')
-    if (error) throw error
-    return data as AdminRow[]
-  })
-  async function change(target: string, admin: boolean) {
-    setBusy(true); setError(''); setMsg('')
-    const { error } = await supabase.rpc('set_admin', { p_email: target, p_admin: admin })
-    setBusy(false)
-    if (error) {
-      const known: Record<string, string> = {
-        user_not_found: t('Email itu belum terdaftar. Minta orangnya daftar di aplikasi dulu.', 'That email has no account yet. Ask them to sign up first.'),
-        owner_locked: t('Akun pemilik tidak bisa diubah.', 'The owner account cannot be changed.'),
-      }
-      return setError(known[error.message] ?? error.message)
-    }
-    setMsg(admin ? t('Sekarang jadi admin', 'Now an admin') : t('Akses admin dicabut', 'Admin access removed'))
-    setEmail(''); admins.reload()
+  const { profile, refreshProfile } = useStore()
+  const owner = !!profile?.is_owner
+  const [email, setEmail] = useState(''), [photoEmail, setPhotoEmail] = useState(''), [msg, setMsg] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const admins = useAsync(async () => owner ? rpc<AdminRow[]>('list_admins') : [], [owner])
+  const known: Record<string, string> = {
+    user_not_found: t('Email itu belum terdaftar. Minta orangnya daftar di aplikasi dulu.', 'That email has no account yet. Ask them to sign up first.'),
+    owner_locked: t('Akun pemilik tidak bisa diubah.', 'The owner account cannot be changed.'),
   }
+  async function run(fn: () => Promise<unknown>, done: string) {
+    setBusy(true); setError(''); setMsg('')
+    try { await fn(); setMsg(done); admins.reload(); await refreshProfile() } catch (e) { setError(known[errorText(e)] ?? errorText(e)) }
+    setBusy(false)
+  }
+  const change = (target: string, admin: boolean) => run(async () => { await rpc('set_admin', { p_email: target, p_admin: admin }); setEmail('') }, admin ? t('Sekarang jadi admin', 'Now an admin') : t('Akses admin dicabut', 'Admin access removed'))
+  const check = (id: string, on: boolean) => run(() => rpc('set_verified', { p_user: id, p_on: on }), on ? t('Centang biru dinyalakan', 'Blue check on') : t('Centang biru dimatikan', 'Blue check off'))
+  const clearPhoto = () => run(async () => {
+    const path = await rpc<string | null>('admin_clear_photo', { p_email: photoEmail })
+    if (path) await supabase.storage.from('avatars').remove([path])
+    setPhotoEmail('')
+  }, t('Foto profil dihapus', 'Profile photo removed'))
+  const Switch = ({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) =>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'on' : ''}`} disabled={busy} onClick={onClick}><i /></button>
   return (
     <>
-      <form className="card stack" onSubmit={(e) => { e.preventDefault(); change(email, true) }}>
-        <h3>{t('Tambah admin', 'Add an admin')}</h3>
-        <p className="muted small-text">{t('Pastikan teman Anda sendiri yang mendaftar dengan email itu. Admin bisa menerbitkan, mengubah, dan menghapus materi resmi.', 'Make sure your friend created that account themselves. Admins can publish, edit and delete official material.')}</p>
-        <input type="email" placeholder={t('Email yang sudah terdaftar', 'Registered email')} value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <button className="btn primary" disabled={busy}>{t('Jadikan admin', 'Make admin')}</button>
-      </form>
       {msg && <div className="notice">{msg}</div>}
       {error && <ErrorBox error={error} />}
-      {admins.error ? <ErrorBox error={admins.error} /> : !admins.data ? <Loading /> : admins.data.map((a) => (
-        <div className="card row" key={a.id}>
-          <div className="grow"><b>{a.display_name}</b><p className="muted small-text">{a.email}{a.is_owner ? t(' · pemilik', ' · owner') : ''}</p></div>
-          {!a.is_owner && <button className="btn" disabled={busy} onClick={() => confirm(t(`Cabut admin dari ${a.email}?`, `Remove admin from ${a.email}?`)) && change(a.email, false)}>{t('Cabut', 'Remove')}</button>}
-        </div>
-      ))}
+      <div className="card row"><Icon name="seal-check-fill" size={28} className="verified" />
+        <div className="grow"><b>{t('Centang biru saya', 'My blue check')}</b><p className="muted small-text">{t('Tampil di samping namamu', 'Shown next to your name')}</p></div>
+        <Switch on={!!profile?.verified} label={t('Centang biru saya', 'My blue check')} onClick={() => check(profile!.id, !profile!.verified)} /></div>
+      {owner && <>
+        <form className="card stack" onSubmit={(e) => { e.preventDefault(); change(email, true) }}>
+          <h3>{t('Tambah admin', 'Add an admin')}</h3>
+          <p className="muted small-text">{t('Pastikan teman Anda sendiri yang mendaftar dengan email itu. Admin bisa menerbitkan, mengubah, dan menghapus materi resmi.', 'Make sure your friend created that account themselves. Admins can publish, edit and delete official material.')}</p>
+          <input type="email" placeholder={t('Email yang sudah terdaftar', 'Registered email')} value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <button className="btn primary" disabled={busy}>{t('Jadikan admin', 'Make admin')}</button>
+        </form>
+        {admins.error ? <ErrorBox error={admins.error} /> : !admins.data ? <Loading /> : admins.data.map((a) => (
+          <div className="card stack tight" key={a.id}>
+            <div className="row"><div className="grow"><b><Name verified={a.verified}>{a.display_name}</Name></b><p className="muted small-text">{a.email}{a.is_owner ? t(' · pemilik', ' · owner') : ''}</p></div>
+              <Switch on={a.verified} label={`${t('Centang biru', 'Blue check')} ${a.email}`} onClick={() => check(a.id, !a.verified)} /></div>
+            {!a.is_owner && <button className="btn small danger" disabled={busy} onClick={() => confirm(t(`Cabut admin dari ${a.email}?`, `Remove admin from ${a.email}?`)) && change(a.email, false)}>{t('Cabut admin', 'Remove admin')}</button>}
+          </div>
+        ))}
+      </>}
+      <form className="card stack" onSubmit={(e) => { e.preventDefault(); clearPhoto() }}>
+        <h3>{t('Hapus foto profil pengguna', 'Remove a user’s photo')}</h3>
+        <p className="muted small-text">{t('Untuk foto yang tidak pantas.', 'For inappropriate pictures.')}</p>
+        <input type="email" placeholder="Email" value={photoEmail} onChange={(e) => setPhotoEmail(e.target.value)} required />
+        <button className="btn" disabled={busy}>{t('Hapus foto', 'Remove photo')}</button>
+      </form>
     </>
   )
 }

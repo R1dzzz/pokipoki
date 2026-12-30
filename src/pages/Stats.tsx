@@ -30,7 +30,7 @@ export default function Stats() {
           <section className="card"><h3>{t('Aktivitas 14 hari', 'Last 14 days')}</h3><div className="bars">{perDay.map((n, i) => <div key={i} title={`${n}`}><small>{n || ''}</small><i style={{ height: `${(n / max) * 100}%` }} /><span>{days[i].getDate()}</span></div>)}</div></section>
           <section className="card"><h3>{t('Jadwal 7 hari ke depan', 'Due in the next 7 days')}</h3><div className="bars">{forecast.map((n, i) => <div key={i}><small>{n || ''}</small><i style={{ height: `${(n / Math.max(1, ...forecast)) * 100}%` }} /><span>{i === 0 ? t('Kini', 'Now') : '+' + i}</span></div>)}</div></section>
           <h3>{t('Riwayat terakhir', 'Recent history')}</h3>
-          {data.length === 0 ? <Empty icon="📊" title={t('Belum ada riwayat', 'No history yet')} /> :
+          {data.length === 0 ? <Empty icon="chart-bar-duotone" title={t('Belum ada riwayat', 'No history yet')} /> :
             <ul className="list">{data.slice(0, 30).map((l, i) => <li key={i} className="card row"><span className="jp" lang="ja">{byId.get(l.card_id)?.written ?? '—'}</span><span className="grow muted">{byId.get(l.card_id)?.meaning}</span><span className="badge">{['Again', 'Hard', 'Good', 'Easy'][l.rating - 1]}</span><small className="muted">{new Date(l.reviewed_at).toLocaleDateString(settings.lang, { day: 'numeric', month: 'short' })}</small></li>)}</ul>}
         </>
       )}

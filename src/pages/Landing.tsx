@@ -1,6 +1,7 @@
 import { go } from '../lib/router'
 import { useT } from '../lib/settings'
 import { useStore } from '../lib/data'
+import Icon from '../components/Icon'
 import { PokiMark } from '../components/Logo'
 
 export default function Landing() {
@@ -24,11 +25,11 @@ export default function Landing() {
         {!loading && cards.length === 0 && <p className="muted">{t('Kartu contoh belum diterbitkan oleh admin.', 'Sample cards have not been published yet.')}</p>}
       </section>
       <section className="features">
-        {[['🧠', 'FSRS', t('Kartu muncul lagi tepat sebelum Anda lupa.', 'Cards return just before you forget.')],
-          ['⚔️', 'Battle', t('Soal sama, skor langsung, penilaian di server.', 'Same questions, live score, judged on the server.')],
-          ['🎎', 'RPG', t('XP, streak, quest, liga, dan koleksi avatar.', 'XP, streaks, quests, leagues and avatars.')],
-          ['📶', t('Ringan', 'Light'), t('Bisa dipasang di HP dan tetap jalan saat sinyal lemah.', 'Installable and keeps working on weak signal.')]].map(([i, h, p]) => (
-          <article key={h} className="card"><span className="state-icon">{i}</span><h3>{h}</h3><p className="muted">{p}</p></article>
+        {([['brain-duotone', 'FSRS', t('Kartu muncul lagi tepat sebelum Anda lupa.', 'Cards return just before you forget.')],
+          ['sword-duotone', 'Battle', t('Soal sama, skor langsung, penilaian di server.', 'Same questions, live score, judged on the server.')],
+          ['mask-happy-duotone', 'RPG', t('Diamond, streak, quest, liga, dan koleksi.', 'Diamonds, streaks, quests, leagues and a collection.')],
+          ['device-mobile-duotone', t('Ringan', 'Light'), t('Bisa dipasang di HP dan tetap jalan saat sinyal lemah.', 'Installable and keeps working on weak signal.')]] as const).map(([i, h, p]) => (
+          <article key={h} className="card"><Icon name={i} size={32} className="tile-icon" /><h3>{h}</h3><p className="muted">{p}</p></article>
         ))}
       </section>
       <footer className="muted center">DYSTANCEE WORKS · <a href="#/about">{t('Tentang', 'About')}</a> · <a href="#/settings">{t('Pengaturan', 'Settings')}</a></footer>

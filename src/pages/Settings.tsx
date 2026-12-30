@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ACCENTS, useSettings, useT, type Settings } from '../lib/settings'
+import { useSettings, useT, type Settings } from '../lib/settings'
+import { THEMES } from '../lib/themes'
+import Icon from '../components/Icon'
 import { Page } from '../components/ui'
 import { useStore } from '../lib/data'
 import { supabase } from '../lib/supabase'
@@ -18,12 +20,29 @@ export default function SettingsPage() {
   )
   return (
     <Page title={t('Pengaturan', 'Settings')} back="/">
-      <section className="card stack"><h3>{t('Tampilan', 'Appearance')}</h3>
+      <section className="card stack"><h3>{t('Tema', 'Theme')}</h3>
         {select('mode', [['dark', t('Gelap', 'Dark')], ['light', t('Terang', 'Light')]])}
-        <div className="swatches">{Object.entries(ACCENTS).map(([name, hex]) => <button key={name} style={{ background: hex }} className={s.accent === hex ? 'on' : ''} onClick={() => set({ accent: hex })} aria-label={name} title={name} />)}
-          <label className="custom" title={t('Warna sendiri', 'Custom color')}>🎨<input type="color" value={s.accent} onChange={(e) => set({ accent: e.target.value })} /></label></div>
+        <div className="themes">{Object.entries(THEMES).map(([key, theme]) => {
+          const c = theme[s.mode]
+          return <button key={key} className={s.palette === key ? 'on' : ''} aria-pressed={s.palette === key} onClick={() => set({ palette: key, accent: '' })} style={{ background: c[0], color: c[4], borderColor: c[3] }}>
+            <span className="theme-demo" style={{ background: c[1], borderColor: c[3] }}><i style={{ background: c[6] }} /><i style={{ background: c[5] }} /></span>
+            <small>{theme.name}</small>
+          </button>
+        })}</div>
+        <div className="row between"><span>{t('Warna aksen sendiri', 'Custom accent')}</span>
+          <span className="row">{s.accent && <button className="btn small" onClick={() => set({ accent: '' })}>{t('Ikuti tema', 'Theme default')}</button>}
+            <label className="custom" title={t('Warna sendiri', 'Custom color')}><Icon name="palette" size={22} /><input type="color" value={s.accent || THEMES[s.palette]?.[s.mode][6] || '#c6f24e'} onChange={(e) => set({ accent: e.target.value })} /></label></span></div>
+      </section>
+      <section className="card stack"><h3>{t('Tampilan', 'Appearance')}</h3>
+        <label>{t('Gaya permukaan', 'Surface style')}</label>
+        {select('surface', [['solid', 'Solid'], ['glass', t('Kaca', 'Glass')], ['liquid', 'Liquid Glass']])}
+        {s.surface !== 'solid' && <p className="muted small-text">{t('Kalau HP terasa berat, pilih Solid.', 'If your phone feels slow, choose Solid.')}</p>}
+        <label className="check"><input type="checkbox" checked={s.wallpaper} onChange={(e) => set({ wallpaper: e.target.checked })} />{t('Pakai latar koleksi sebagai wallpaper aplikasi', 'Use my collection background as app wallpaper')}</label>
+        <label>{t('Ukuran teks', 'Text size')}</label>
+        {select('textSize', [['sm', t('Kecil', 'Small')], ['md', t('Sedang', 'Medium')], ['lg', t('Besar', 'Large')]])}
         <label>{t('Animasi', 'Animation')}</label>
         {select('motion', [['full', 'Full'], ['balanced', 'Balanced'], ['reduced', 'Reduced'], ['off', 'Off']])}
+        <label className="check"><input type="checkbox" checked={s.haptics} onChange={(e) => set({ haptics: e.target.checked })} />{t('Getar saat menilai kartu', 'Vibrate when rating cards')}</label>
         <label>{t('Bahasa antarmuka', 'Interface language')}</label>
         {select('lang', [['id', 'Indonesia'], ['en', 'English']])}
       </section>
@@ -35,8 +54,8 @@ export default function SettingsPage() {
       </section>
       <Password />
       <section className="card stack"><h3>{t('Pasang aplikasi', 'Install app')}</h3>
-        {canInstall && installEvent ? <button className="btn primary" onClick={() => installEvent!.prompt().then(() => { installEvent = null; setCanInstall(false) })}>⤓ {t('Pasang PokiPoki', 'Install PokiPoki')}</button>
-          : <p className="muted small-text">{t('Di Chrome Android: menu ⋮ → “Tambahkan ke layar utama” / “Instal aplikasi”.', 'In Chrome on Android: menu ⋮ → “Add to Home screen” / “Install app”.')}</p>}
+        {canInstall && installEvent ? <button className="btn primary" onClick={() => installEvent!.prompt().then(() => { installEvent = null; setCanInstall(false) })}><Icon name="download-simple" /> {t('Pasang PokiPoki', 'Install PokiPoki')}</button>
+          : <p className="muted small-text">{t('Di Chrome Android: menu titik tiga → “Tambahkan ke layar utama” / “Instal aplikasi”.', 'In Chrome on Android: menu titik tiga → “Add to Home screen” / “Install app”.')}</p>}
       </section>
     </Page>
   )

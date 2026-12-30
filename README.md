@@ -1,7 +1,7 @@
 # PokiPoki
 
 Web app belajar bahasa Jepang (Jepang → Indonesia), gratis selamanya, oleh **DYSTANCEE WORKS**.
-Flashcard FSRS, jalur terpandu bertahap (N5 dan N4 terisi; N3–N1 masih kosong), latihan, deck pribadi, XP/quest/koleksi, teman, peringkat, dan battle real-time. Bisa dipasang sebagai aplikasi (PWA).
+Flashcard FSRS, jalur terpandu bertahap (N5 dan N4 terisi; N3–N1 masih kosong), latihan, deck pribadi, diamond, quest, toko koleksi, foto profil, centang biru admin, tema (termasuk Liquid Glass), teman, peringkat, dan battle real-time. Bisa dipasang sebagai aplikasi (PWA).
 
 Alamat aplikasi: https://pokipoki-learn.vercel.app
 
@@ -86,11 +86,18 @@ Kata Benda 150 → Kata Kerja 60 → Kata Sifat 60 → Kata Benda Tambahan → K
 Urutan di dalam tiap tahap mengikuti urutan baris di file sumber. Kata yang sudah muncul di tahap sebelumnya tidak diulang.
 Nama tahap ada di `STAGES` pada `src/lib/data.ts`; posisi kartu disimpan di kolom `ord` (tahap × 10000 + nomor urut).
 
+## Koleksi, foto, dan centang biru
+
+- Harga dan kepemilikan barang ada di database (`supabase/migrations/0006_shop.sql`). Pembelian diproses server.
+- Foto profil diunggah dari halaman Saya, diperkecil di HP, lalu disimpan di bucket publik `avatars`. Admin bisa menghapus foto pengguna dari Saya → Admin → Admin & centang.
+- Centang biru hanya untuk admin, dinyalakan atau dimatikan di panel yang sama.
+- Ikon: [Phosphor](https://phosphoricons.com) (MIT). Gambar koleksi: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT) dan cetak Tōkaidō karya Hiroshige (domain publik).
+
 ## Hal yang perlu diketahui
 
 - Belum ada materi N3–N1, teks bacaan, rekaman audio, atau contoh kalimat, karena tidak ada di bahan sumber. Mendengar memakai suara Jepang bawaan perangkat (Text-to-Speech).
 - Battle dinilai di server (waktu, jawaban, skor, rating). Arti kartu tetap bisa dilihat pengguna di pustaka, jadi ini tidak mencegah orang mencontek secara manual atau dengan skrip.
-- Jadwal FSRS dihitung di perangkat, lalu disimpan ke server. XP dibatasi per hari di server.
+- Jadwal FSRS dihitung di perangkat, lalu disimpan ke server. Diamond hanya didapat dari belajar (tidak bisa dibeli), dibatasi per hari di server; level dihitung dari total diamond yang pernah didapat.
 - Offline: kartu yang sudah tersimpan bisa direview, dan hasilnya dikirim saat online. Latihan, battle, dan fitur sosial butuh internet.
 - Logo resmi Claude dan ChatGPT: unduh dari halaman brand masing-masing, simpan sebagai `public/brand/claude.svg` dan `public/brand/chatgpt.svg`. Tanpa file itu, halaman Tentang menampilkan namanya saja.
 - Penyebutan LPKS X-JAPAN, Claude, dan ChatGPT bukan klaim kemitraan atau dukungan resmi. Pastikan LPK mengizinkan materinya dibagikan sebelum dipublikasikan.

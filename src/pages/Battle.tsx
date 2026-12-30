@@ -3,9 +3,10 @@ import { supabase, rpc } from '../lib/supabase'
 import { go } from '../lib/router'
 import { useT } from '../lib/settings'
 import { useStore } from '../lib/data'
-import { league } from '../lib/types'
 import { LevelOptions, Page, Tabs, Empty, Loading, ErrorBox, useAsync, errorText, Progress } from '../components/ui'
 import Avatar from '../components/Avatar'
+import Icon from '../components/Icon'
+import { Diamonds, League, Name, useBadges } from '../components/Name'
 
 export default function Battle({ id }: { id: string }) {
   return id ? <Room id={id} key={id} /> : <Lobby />
@@ -26,17 +27,18 @@ function Lobby() {
     setBusy(false)
   }
   return (
-    <Page title="Battle" sub={profile ? `${league(profile.rating).icon} ${league(profile.rating).name} · ${profile.rating}` : ''}>
+    <Page title="Battle" sub={profile ? <><League rating={profile.rating} label /> · {profile.rating}</> : ''}>
       <Tabs value={mode} onChange={setMode} items={[['casual', 'Casual'], ['ranked', 'Ranked']]} />
       <section className="card stack">
         <p className="muted">{mode === 'ranked' ? t('Menang menaikkan rating liga. Lawan yang sama hanya mengubah rating 3 kali sehari.', 'Wins raise your league rating. The same opponent only counts 3 times a day.') : t('Santai, tanpa mengubah rating.', 'Relaxed, rating is unaffected.')} {t('10 soal, 12 detik per soal, jawaban cepat dapat bonus.', '10 questions, 12 seconds each, faster answers score more.')}</p>
         <select value={level} onChange={(e) => setLevel(e.target.value)}><LevelOptions cards={cards} /></select>
+        <p className="row reward"><span>{t('Menang', 'Win')} <Diamonds value={120} /></span><span>{t('Seri', 'Draw')} <Diamonds value={80} /></span><span>{t('Kalah', 'Loss')} <Diamonds value={50} /></span></p>
         {error && <ErrorBox error={error} />}
-        <button className="btn primary big" onClick={find} disabled={busy}>⚔ {t('Cari lawan', 'Find match')}</button>
-        <button className="btn" onClick={() => go('/friends')}>👥 {t('Ajak teman', 'Invite a friend')}</button>
+        <button className="btn primary big" onClick={find} disabled={busy}><Icon name="sword-duotone" /> {t('Cari lawan', 'Find match')}</button>
+        <button className="btn" onClick={() => go('/friends')}><Icon name="users-three-duotone" /> {t('Ajak teman', 'Invite a friend')}</button>
       </section>
       <h3>{t('Riwayat pertandingan', 'Match history')}</h3>
-      {history.error ? <ErrorBox error={history.error} retry={history.reload} /> : !history.data ? <Loading /> : history.data.length === 0 ? <Empty icon="⚔️" title={t('Belum ada pertandingan', 'No matches yet')} /> :
+      {history.error ? <ErrorBox error={history.error} retry={history.reload} /> : !history.data ? <Loading /> : history.data.length === 0 ? <Empty icon="sword-duotone" title={t('Belum ada pertandingan', 'No matches yet')} /> :
         <ul className="list">{history.data.map((h) => <li key={h.id} className="card row"><span className={`result ${h.result}`}>{h.result === 'win' ? t('Menang', 'Win') : h.result === 'loss' ? t('Kalah', 'Loss') : t('Seri', 'Draw')}</span><div className="grow"><b>{h.opp_name}</b><br /><small className="muted">{h.mode} · {new Date(h.finished_at).toLocaleDateString()}</small></div><b>{h.my_score}–{h.opp_score}</b>{h.delta !== 0 && <small>{h.delta > 0 ? '+' : ''}{h.delta}</small>}</li>)}</ul>}
     </Page>
   )
@@ -83,6 +85,8 @@ function Room({ id }: { id: string }) {
     return () => { supabase.removeChannel(channel); clearInterval(poll); clearInterval(clock) }
   }, [id, load])
 
+  const badges = useBadges([s?.host.id, s?.guest?.id])
+
   if (!s) return error ? <Page title="Battle" back="/battle"><ErrorBox error={error} retry={load} /></Page> : <Loading />
   const mine = s.me === 'host' ? s.host : s.guest!
   const foe = s.me === 'host' ? s.guest : s.host
@@ -100,17 +104,17 @@ function Room({ id }: { id: string }) {
     try { await rpc('submit_answer', { p_id: id, p_round: s.round, p_choice: i }); load() } catch (e) { setError(errorText(e)); setPicked(null) }
   }
   const side = (p: Player | null, score: number) => (
-    <div className="side">{p ? <Avatar id={p.avatar} frame={p.frame} accessory={p.accessory} size={52} /> : <div className="spinner" />}<small>{p?.name ?? '…'}</small><b>{score}</b></div>
+    <div className="side">{p ? <Avatar id={p.avatar} frame={p.frame} accessory={p.accessory} photo={badges[p.id]?.photo} size={64} /> : <div className="spinner" />}<small><Name verified={p ? badges[p.id]?.verified : false}>{p?.name ?? '…'}</Name></small><b>{score}</b></div>
   )
   return (
     <Page title={s.mode === 'ranked' ? 'Ranked Battle' : 'Casual Battle'} action={<button className="btn small" onClick={leave}>{s.status === 'finished' || s.status === 'cancelled' ? t('Tutup', 'Close') : t('Keluar', 'Leave')}</button>}>
       {error && <ErrorBox error={error} retry={load} />}
       <div className="versus card">{side(mine, myScore)}<span className="vs">VS</span>{side(foe, foeScore)}</div>
       {s.status === 'waiting' && <Loading label={t('Menunggu lawan… biarkan halaman ini terbuka.', 'Waiting for an opponent… keep this page open.')} />}
-      {s.status === 'cancelled' && <Empty icon="🚫" title={t('Pertandingan dibatalkan', 'Match cancelled')} />}
+      {s.status === 'cancelled' && <Empty icon="prohibit" title={t('Pertandingan dibatalkan', 'Match cancelled')} />}
       {s.status === 'active' && (elapsed < 0 ? (
         <div className="card center stack pop">
-          {s.last && <><b className={s.last.mine ? 'ok-text' : 'bad-text'}>{s.last.mine ? t('Benar!', 'Correct!') : t('Meleset', 'Missed')}</b><p><span lang="ja">{s.last.prompt}</span> = {s.last.answer}</p><small className="muted">{t('Lawan', 'Opponent')}: {s.last.theirs ? '✓' : '✗'}</small></>}
+          {s.last && <><b className={s.last.mine ? 'ok-text' : 'bad-text'}>{s.last.mine ? t('Benar!', 'Correct!') : t('Meleset', 'Missed')}</b><p><span lang="ja">{s.last.prompt}</span> = {s.last.answer}</p><small className="muted">{t('Lawan', 'Opponent')}: <Icon name={s.last.theirs ? 'check' : 'x'} size={14} /></small></>}
           <h2>{t('Bersiap', 'Get ready')} {Math.ceil(-elapsed)}</h2>
         </div>
       ) : s.question && (
@@ -123,7 +127,7 @@ function Room({ id }: { id: string }) {
       ))}
       {s.status === 'finished' && (
         <div className="card center stack pop">
-          <div className="state-icon">{s.winner === userId ? '🏆' : s.winner ? '🌱' : '🤝'}</div>
+          <Icon name={s.winner === userId ? 'trophy-duotone' : s.winner ? 'barbell' : 'users-three-duotone'} size={52} className="state-icon" />
           <h2>{s.winner === userId ? t('Menang!', 'You win!') : s.winner ? t('Kalah', 'You lose') : t('Seri', 'Draw')}</h2>
           <p>{myScore} – {foeScore}</p>
           {s.mode === 'ranked' && <p>{s.delta >= 0 ? '+' : ''}{s.delta} rating</p>}

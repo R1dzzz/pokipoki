@@ -3,10 +3,13 @@ import type { Session } from '@supabase/supabase-js'
 import type { Grade } from 'ts-fsrs'
 import { supabase, rpc } from './lib/supabase'
 import { go, useRoute } from './lib/router'
-import { applySettings, loadSettings, readJSON, writeJSON, SettingsContext, useT, type Settings } from './lib/settings'
+import { applySettings, loadSettings, readJSON, writeJSON, SettingsContext, useSettings, useT, type Settings } from './lib/settings'
 import { StoreContext, flushOutbox, loadCards, loadStates, queueReview, schedule, sendReview, type Store } from './lib/data'
 import type { Card, Profile, ReviewState } from './lib/types'
 import { Loading, errorText } from './components/ui'
+import Icon, { type IconName } from './components/Icon'
+import { bgUrl } from './lib/art'
+import { CATALOG } from './lib/catalog'
 import { PokiMark } from './components/Logo'
 
 const Landing = lazy(() => import('./pages/Landing'))
@@ -51,6 +54,8 @@ function Root() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const userId = session?.user.id ?? null
+  const { settings } = useSettings()
+  const scene = profile?.background && CATALOG[profile.background] ? profile.background : 'bg_grid'
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -107,7 +112,7 @@ function Root() {
     try {
       if (!navigator.onLine) throw new Error('offline')
       xp = (await sendReview(pending)).xp
-      setProfile((p) => (p ? { ...p, xp: p.xp + xp } : p))
+      setProfile((p) => (p ? { ...p, xp: p.xp + xp, diamonds: (p.diamonds ?? 0) + xp } : p))
     } catch (e) {
       if (!(e as { code?: string }).code) queueReview(pending)
       else throw e
@@ -133,16 +138,17 @@ function Root() {
       quests: <Quests />, me: <Me />, stats: <Stats />, admin: <Admin />,
     }[head] ?? <Home />
   }
-  const nav: [string, string, string][] = [
-    ['', '⌂', t('Beranda', 'Home')], ['learn', '▤', t('Belajar', 'Learn')], ['practice', '✎', t('Latihan', 'Practice')],
-    ['battle', '⚔', 'Battle'], ['me', '☻', t('Saya', 'Me')],
+  const nav: [string, IconName, IconName, string][] = [
+    ['', 'house-duotone', 'house-fill', t('Beranda', 'Home')], ['learn', 'books-duotone', 'books-fill', t('Belajar', 'Learn')], ['practice', 'pencil-simple-line-duotone', 'pencil-simple-line-fill', t('Latihan', 'Practice')],
+    ['battle', 'sword-duotone', 'sword-fill', 'Battle'], ['me', 'user-circle-duotone', 'user-circle-fill', t('Saya', 'Me')],
   ]
   return (
     <StoreContext.Provider value={store}>
+      {settings.wallpaper && <div className="wallpaper" style={{ backgroundImage: `url(${bgUrl(scene)})` }} />}
       {session && head !== 'study' && (
         <nav className="nav">
           <button className="brand" onClick={() => go('/')}><PokiMark /> PokiPoki</button>
-          {nav.map(([p, icon, label]) => <button key={p} className={head === p ? 'on' : ''} onClick={() => go('/' + p)}><span aria-hidden>{icon}</span><small>{label}</small></button>)}
+          {nav.map(([p, icon, active, label]) => <button key={p} className={head === p ? 'on' : ''} onClick={() => go('/' + p)}><span><Icon name={head === p ? active : icon} size={24} /></span><small>{label}</small></button>)}
         </nav>
       )}
       {session && !(head === 'battle' && arg) && <Invites />}
@@ -167,12 +173,12 @@ function Invites() {
   if (!invite) return null
   return (
     <div className="toast" role="alert">
-      <span className="grow">⚔ <b>{invite.from_name}</b> {t('mengajak battle', 'invites you to battle')} {error && <em>{error}</em>}</span>
+      <Icon name="sword-duotone" size={24} /><span className="grow"><b>{invite.from_name}</b> {t('mengajak battle', 'invites you to battle')} {error && <em>{error}</em>}</span>
       <button className="btn small primary" onClick={async () => {
         try { await rpc('accept_invite', { p_id: invite.id }); setInvite(null); go('/battle/' + invite.id) }
         catch { setError(t('Undangan sudah berakhir', 'Invitation expired')) }
       }}>{t('Terima', 'Accept')}</button>
-      <button className="btn small" onClick={() => { rpc('leave_battle', { p_id: invite.id }).catch(() => {}); setInvite(null) }}>✕</button>
+      <button className="btn small" onClick={() => { rpc('leave_battle', { p_id: invite.id }).catch(() => {}); setInvite(null) }}><Icon name="x" size={16} /></button>
     </div>
   )
 }

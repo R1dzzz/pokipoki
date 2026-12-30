@@ -2,6 +2,9 @@ import { go } from '../lib/router'
 import { useT, useSettings } from '../lib/settings'
 import { useStore, pendingCount } from '../lib/data'
 import { levelOf, xpForLevel, league } from '../lib/types'
+import Icon, { type IconName } from '../components/Icon'
+import { Diamonds, Name } from '../components/Name'
+import { itemUrl } from '../lib/art'
 import { Page, Progress, ErrorBox, Loading } from '../components/ui'
 import Avatar from '../components/Avatar'
 
@@ -21,25 +24,27 @@ export default function Home() {
   const week = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * 864e5))
   const studied = new Set([...states.values()].map((s) => new Date(s.last_review).toDateString()))
   return (
-    <Page title={<>{t('Halo,', 'Hi,')} <span className="dim">{profile.display_name}</span></>} action={<button className="bare" onClick={() => go('/me')}><Avatar id={profile.avatar} frame={profile.frame} accessory={profile.accessory} size={52} /></button>}>
+    <Page title={<>{t('Halo,', 'Hi,')} <span className="dim"><Name verified={profile.verified && profile.role === 'admin'}>{profile.display_name}</Name></span></>} action={<button className="bare" onClick={() => go('/me')}><Avatar id={profile.avatar} frame={profile.frame} accessory={profile.accessory} photo={profile.photo} size={60} /></button>}>
       {error && <ErrorBox error={error} retry={refresh} />}
       {pendingCount() > 0 && <div className="notice">{pendingCount()} {t('jawaban menunggu sinkron', 'answers waiting to sync')}</div>}
-      <div className="stats3">
-        <div><b>{alive ? profile.streak : 0}🔥</b><small>Streak</small></div>
-        <div><b>{level}</b><small>Level</small></div>
-        <div><b>{league(profile.rating).icon} {profile.rating}</b><small>{league(profile.rating).name}</small></div>
+      <div className="stats3 card">
+        <div><b className="diamonds"><Icon name="fire-fill" size={20} className="flame" />{alive ? profile.streak : 0}</b><small>Streak</small></div>
+        <div><b><Diamonds value={profile.diamonds ?? 0} size={20} /></b><small>Diamond</small></div>
+        <div><b className="diamonds"><img src={itemUrl(league(profile.rating).art)} width={20} height={20} alt="" />{profile.rating}</b><small>{league(profile.rating).name}</small></div>
       </div>
-      <Progress value={profile.xp - lo} max={hi - lo} />
-      <p className="muted small-text">{profile.xp} XP · {hi - profile.xp} {t('lagi ke level', 'to level')} {level + 1}</p>
+      <div className="stack tight">
+        <div className="row between small-text"><b>Level {level}</b><span className="muted">{hi - profile.xp} {t('diamond lagi ke level', 'diamonds to level')} {level + 1}</span></div>
+        <Progress value={profile.xp - lo} max={hi - lo} />
+      </div>
       <div className="week">{week.map((d) => <div key={d.toISOString()} className={`${studied.has(d.toDateString()) ? 'done' : ''} ${d.toDateString() === today ? 'today' : ''}`}><i />{d.toLocaleDateString(settings.lang, { weekday: 'short' })}<b>{d.getDate()}</b></div>)}</div>
       <section className="hero-card">
         <div><h2>{due + fresh} {t('kartu menunggu', 'cards waiting')}</h2><p>{due} {t('ulang', 'review')} · {fresh} {t('baru', 'new')}</p></div>
-        <button className="btn invert big" disabled={!due && !fresh} onClick={() => go('/study/due')}>{t('Mulai', 'Start')} →</button>
+        <button className="btn invert big" disabled={!due && !fresh} onClick={() => go('/study/due')}>{t('Mulai', 'Start')} <Icon name="arrow-right" /></button>
       </section>
       {!loading && cards.length === 0 && <div className="notice">{t('Belum ada materi yang diterbitkan.', 'No material has been published yet.')} {profile.role === 'admin' && <a href="#/admin">{t('Buka panel admin', 'Open admin panel')}</a>}</div>}
       <div className="grid2">
-        {([['learn', '🗺️', t('Jalur belajar', 'Guided path'), 'N5 → N1'], ['decks', '🃏', 'Deck', t('Buat & impor', 'Create & import')], ['quests', '🏆', 'Quest', t('Harian & mingguan', 'Daily & weekly')], ['ranks', '📈', t('Peringkat', 'Ranking'), 'Leaderboard'], ['friends', '👥', t('Teman', 'Friends'), t('Ajak battle', 'Challenge')], ['stats', '📊', t('Statistik', 'Statistics'), 'Retention']] as const).map(([p, i, h, s]) => (
-          <button key={p} className="card tile" onClick={() => go('/' + p)}><span className="state-icon">{i}</span><b>{h}</b><small className="muted">{s}</small></button>
+        {([['learn', 'map-trifold-duotone', t('Jalur belajar', 'Guided path'), 'N5 sampai N1'], ['decks', 'cards-duotone', 'Deck', t('Buat & impor', 'Create & import')], ['quests', 'trophy-duotone', 'Quest', t('Harian & mingguan', 'Daily & weekly')], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking'), 'Leaderboard'], ['friends', 'users-three-duotone', t('Teman', 'Friends'), t('Ajak battle', 'Challenge')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics'), 'Retention']] as [string, IconName, string, string][]).map(([p, i, h, s]) => (
+          <button key={p} className="card tile" onClick={() => go('/' + p)}><Icon name={i} size={30} className="tile-icon" /><b>{h}</b><small className="muted">{s}</small></button>
         ))}
       </div>
     </Page>

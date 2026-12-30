@@ -5,6 +5,7 @@ import { useStore } from '../lib/data'
 import { supabase } from '../lib/supabase'
 import { parseLines, pdfText } from '../lib/importer'
 import { Page, Empty, useAsync, Loading, ErrorBox, Japanese, errorText } from '../components/ui'
+import Icon from '../components/Icon'
 
 export default function Decks({ deckId }: { deckId: string }) {
   return deckId ? <Deck id={deckId} key={deckId} /> : <DeckList />
@@ -29,7 +30,7 @@ function DeckList() {
       <form className="row" onSubmit={create}><input className="grow" placeholder={t('Nama deck baru', 'New deck name')} value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} /><button className="btn primary">{t('Buat', 'Create')}</button></form>
       {error && <ErrorBox error={error} />}
       {decks.error && <ErrorBox error={decks.error} retry={decks.reload} />}
-      {!decks.data ? !decks.error && <Loading /> : decks.data.length === 0 ? <Empty icon="🃏" title={t('Belum ada deck', 'No decks yet')}>{t('Buat deck, lalu tulis atau impor kartu Anda sendiri.', 'Create a deck, then write or import your own cards.')}</Empty> :
+      {!decks.data ? !decks.error && <Loading /> : decks.data.length === 0 ? <Empty icon="cards-duotone" title={t('Belum ada deck', 'No decks yet')}>{t('Buat deck, lalu tulis atau impor kartu Anda sendiri.', 'Create a deck, then write or import your own cards.')}</Empty> :
         <ul className="list">{decks.data.map((d) => <li key={d.id}><button className="card row wide" onClick={() => go('/decks/' + d.id)}><b className="grow">{d.name}</b><span className="muted">{d.deck_items[0]?.count ?? 0} {t('kartu', 'cards')}</span> ›</button></li>)}</ul>}
     </Page>
   )
@@ -90,7 +91,7 @@ function Deck({ id }: { id: string }) {
     <Page title={deck.data.name} sub={`${list.length} ${t('kartu', 'cards')}`} back="/decks" action={<button className="btn primary small" disabled={!list.length} onClick={() => go('/study/deck-' + id)}>{t('Pelajari', 'Study')}</button>}>
       {error && <ErrorBox error={error} />}
       {msg && <div className="notice">{msg}</div>}
-      <details className="card"><summary>＋ {t('Tambah satu kartu', 'Add one card')}</summary>
+      <details className="card"><summary><Icon name="plus" /> {t('Tambah satu kartu', 'Add one card')}</summary>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); addCards([form]) }}>
           <input lang="ja" placeholder={t('Bahasa Jepang', 'Japanese')} value={form.written} onChange={(e) => setForm({ ...form, written: e.target.value })} required maxLength={200} />
           <input lang="ja" placeholder={t('Cara baca (opsional)', 'Reading (optional)')} value={form.reading} onChange={(e) => setForm({ ...form, reading: e.target.value })} maxLength={200} />
@@ -98,17 +99,17 @@ function Deck({ id }: { id: string }) {
           <button className="btn primary" disabled={busy}>{t('Simpan', 'Save')}</button>
         </form>
       </details>
-      <details className="card"><summary>⇪ {t('Impor TXT / CSV / PDF', 'Import TXT / CSV / PDF')}</summary>
+      <details className="card"><summary><Icon name="file-arrow-up" /> {t('Impor TXT / CSV / PDF', 'Import TXT / CSV / PDF')}</summary>
         <div className="stack">
           <p className="muted small-text">{t('Satu kartu per baris: Jepang | arti, atau Jepang | cara baca | arti. Periksa hasil PDF sebelum menyimpan.', 'One card per line: Japanese | meaning, or Japanese | reading | meaning. Check PDF results before saving.')}</p>
           <input type="file" accept=".txt,.csv,.tsv,.pdf" onChange={(e) => file(e.target.files?.[0])} />
           <textarea rows={6} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder="ねこ | kucing" />
-          {preview && <p className="small-text">{preview.rows.length} {t('terbaca', 'parsed')}, {preview.skipped.length} {t('dilewati', 'skipped')}{preview.rows[0] && <> · {t('contoh', 'e.g.')} <b>{preview.rows[0].written}</b> → {preview.rows[0].meaning}</>}</p>}
+          {preview && <p className="small-text">{preview.rows.length} {t('terbaca', 'parsed')}, {preview.skipped.length} {t('dilewati', 'skipped')}{preview.rows[0] && <> · {t('contoh', 'e.g.')} <b>{preview.rows[0].written}</b> = {preview.rows[0].meaning}</>}</p>}
           <button className="btn primary" disabled={busy || !preview?.rows.length} onClick={() => addCards(preview!.rows)}>{busy ? '…' : t('Impor', 'Import')}</button>
         </div>
       </details>
       {list.length === 0 && <Empty title={t('Deck kosong', 'Empty deck')}>{t('Tambahkan kartu di atas, atau pilih dari Pustaka resmi.', 'Add cards above, or pick from the official library.')}</Empty>}
-      <ul className="list">{list.slice(0, 200).map((c) => <li key={c.id} className="card row"><div className="grow"><Japanese card={c} /><div>{c.meaning}</div></div>{c.owner_id && <small className="badge">{t('milik saya', 'mine')}</small>}<button className="icon-btn" onClick={() => removeCard(c.id, c.owner_id === userId)} aria-label="Delete">🗑</button></li>)}</ul>
+      <ul className="list">{list.slice(0, 200).map((c) => <li key={c.id} className="card row"><div className="grow"><Japanese card={c} /><div>{c.meaning}</div></div>{c.owner_id && <small className="badge">{t('milik saya', 'mine')}</small>}<button className="icon-btn" onClick={() => removeCard(c.id, c.owner_id === userId)} aria-label="Delete"><Icon name="trash" /></button></li>)}</ul>
       <button className="btn danger" onClick={removeDeck}>{t('Hapus deck', 'Delete deck')}</button>
     </Page>
   )

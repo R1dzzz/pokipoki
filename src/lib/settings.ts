@@ -1,18 +1,19 @@
 import { createContext, useContext } from 'react'
+import { THEMES, textOn } from './themes'
 
 export type Settings = {
-  mode: 'dark' | 'light'; accent: string; motion: 'full' | 'balanced' | 'reduced' | 'off'
-  lang: 'id' | 'en'; romaji: boolean; furigana: boolean; newPerDay: number; rate: number
-}
-export const ACCENTS: Record<string, string> = {
-  Volt: '#c6f24e', Sakura: '#ff8fb8', Ai: '#6ea8ff', Matcha: '#6fdc9c', 'Yūyake': '#ff9d4d', Fuji: '#b79cff',
+  mode: 'dark' | 'light'; palette: string; accent: string; surface: 'solid' | 'glass' | 'liquid'; wallpaper: boolean; textSize: 'sm' | 'md' | 'lg'
+  haptics: boolean; motion: 'full' | 'balanced' | 'reduced' | 'off'; lang: 'id' | 'en'; romaji: boolean; furigana: boolean; newPerDay: number; rate: number
 }
 export const DEFAULTS: Settings = {
-  mode: 'dark', accent: ACCENTS.Volt, motion: 'balanced', lang: 'id', romaji: false, furigana: true, newPerDay: 10, rate: 0.9,
+  mode: 'dark', palette: 'sumi', accent: '', surface: 'solid', wallpaper: false, textSize: 'md',
+  haptics: true, motion: 'balanced', lang: 'id', romaji: false, furigana: true, newPerDay: 10, rate: 0.9,
 }
 
 export function loadSettings(): Settings {
-  const s = { ...DEFAULTS, ...readJSON<Partial<Settings>>('pp_settings', {}) }
+  const stored = readJSON<Partial<Settings>>('pp_settings', {})
+  const s = { ...DEFAULTS, ...stored }
+  if (!stored.palette && stored.accent === '#c6f24e') s.accent = '' // old default: let the theme decide
   if (!localStorage.getItem('pp_settings') && matchMedia('(prefers-reduced-motion: reduce)').matches) s.motion = 'reduced'
   return s
 }
@@ -21,12 +22,15 @@ export function applySettings(s: Settings) {
   const el = document.documentElement
   el.dataset.theme = s.mode
   el.dataset.motion = s.motion
+  el.dataset.surface = s.surface
+  el.dataset.text = s.textSize
   el.lang = s.lang
-  const hex = /^#[0-9a-f]{6}$/i.test(s.accent) ? s.accent : DEFAULTS.accent
-  el.style.setProperty('--accent', hex)
-  // pick readable text on the accent color
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  el.style.setProperty('--on-accent', (r * 299 + g * 587 + b * 114) / 1000 > 140 ? '#10120c' : '#ffffff')
+  const colors = (THEMES[s.palette] ?? THEMES.sumi)[s.mode]
+  const accent = /^#[0-9a-f]{6}$/i.test(s.accent) ? s.accent : colors[6]
+  ;['--bg', '--surface', '--surface2', '--line', '--text', '--muted'].forEach((name, i) => el.style.setProperty(name, colors[i]))
+  el.style.setProperty('--accent', accent)
+  el.style.setProperty('--on-accent', textOn(accent))
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors[0])
   writeJSON('pp_settings', s)
 }
 

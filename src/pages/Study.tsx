@@ -5,6 +5,8 @@ import { useT, useSettings } from '../lib/settings'
 import { useStore, schedule, shuffle, unitsFor } from '../lib/data'
 import { supabase } from '../lib/supabase'
 import type { Card } from '../lib/types'
+import Icon from '../components/Icon'
+import { Diamonds } from '../components/Name'
 import { speak, canSpeak } from '../lib/speech'
 import { Japanese, LevelBadge, Loading, Empty, Progress, ErrorBox, errorText, romajiOf, categoryName } from '../components/ui'
 
@@ -57,6 +59,7 @@ export default function Study({ scope }: { scope: string }) {
   async function rate(rating: Grade) {
     if (!card || busy.current) return
     busy.current = true
+    if (settings.haptics) navigator.vibrate?.(rating === Rating.Again ? [18, 40, 18] : 12)
     try {
       const { state, xp } = await review(card, rating)
       setDone((d) => ({ n: d.n + 1, good: d.good + (rating > 1 ? 1 : 0), xp: d.xp + xp }))
@@ -78,15 +81,15 @@ export default function Study({ scope }: { scope: string }) {
     return () => removeEventListener('keydown', key)
   })
 
-  if (error) return <main className="page"><ErrorBox error={error} /><button className="btn" onClick={exit}>←</button></main>
+  if (error) return <main className="page"><ErrorBox error={error} /><button className="btn" aria-label={t('Kembali', 'Back')} onClick={exit}><Icon name="arrow-left" /></button></main>
   if (!queue) return <Loading />
   if (!card) {
     return (
       <main className="page study-done">
-        {done.n === 0 ? <Empty icon="🌤️" title={t('Tidak ada kartu untuk sekarang', 'Nothing to study right now')} /> : (
+        {done.n === 0 ? <Empty icon="sun-horizon-duotone" title={t('Tidak ada kartu untuk sekarang', 'Nothing to study right now')} /> : (
           <div className="card stack center pop">
-            <div className="state-icon">🎉</div><h2>{t('Sesi selesai!', 'Session complete!')}</h2>
-            <div className="stats3"><div><b>{done.n}</b><small>{t('jawaban', 'answers')}</small></div><div><b>{Math.round((done.good / done.n) * 100)}%</b><small>{t('ingat', 'recalled')}</small></div><div><b>+{done.xp}</b><small>XP</small></div></div>
+            <Icon name="confetti-duotone" size={48} className="state-icon" /><h2>{t('Sesi selesai!', 'Session complete!')}</h2>
+            <div className="stats3"><div><b>{done.n}</b><small>{t('jawaban', 'answers')}</small></div><div><b>{Math.round((done.good / done.n) * 100)}%</b><small>{t('ingat', 'recalled')}</small></div><div><b><Diamonds value={done.xp} plus /></b><small>diamond</small></div></div>
             {guest && <p>{t('Daftar gratis untuk menyimpan progres dan membuka semua materi.', 'Sign up free to save progress and unlock everything.')}</p>}
           </div>)}
         {guest && <button className="btn primary big" onClick={() => go('/login')}>{t('Daftar gratis', 'Sign up free')}</button>}
@@ -102,8 +105,9 @@ export default function Study({ scope }: { scope: string }) {
   return (
     <main className="study">
       <header className="row">
-        <button className="icon-btn" onClick={exit} aria-label="Close">✕</button>
+        <button className="icon-btn" onClick={exit} aria-label="Close"><Icon name="x" /></button>
         <div className="grow"><Progress value={done.n} max={done.n + queue.length} /></div>
+        {!guest && <small className="muted"><Diamonds value={done.xp} plus size={15} /></small>}
         <small className="muted">{queue.length}</small>
         <button className={`icon-btn ${settings.romaji ? 'on' : ''}`} onClick={() => set({ romaji: !settings.romaji })} aria-label="Romaji">Aa</button>
       </header>
@@ -126,7 +130,7 @@ export default function Study({ scope }: { scope: string }) {
             <div className="row center wrap"><span className="badge">{categoryName(card.category, t)}</span><LevelBadge card={card} />{card.origin === 'ai_suggestion' && <span className="badge">{t('arti: saran AI, disetujui admin', 'meaning: AI draft, admin-approved')}</span>}</div>
           </div>
         )}
-        {canSpeak() && <button className="speak" onClick={(e) => { e.stopPropagation(); speak(card.reading || card.written, settings.rate) }} aria-label="Audio">🔊</button>}
+        {canSpeak() && <button className="speak" onClick={(e) => { e.stopPropagation(); speak(card.reading || card.written, settings.rate) }} aria-label="Audio"><Icon name="speaker-high-fill" size={22} /></button>}
       </div>
       {!flipped ? <button className="btn primary big" onClick={() => setFlipped(true)}>{t('Tampilkan jawaban', 'Show answer')}</button> : (
         <div className="ratings">

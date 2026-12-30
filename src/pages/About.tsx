@@ -31,6 +31,9 @@ export default function About() {
         <p>{t('Ekosistem PokiPoki dibangun oleh Farid Alfiyansah dengan bantuan Claude AI dan ChatGPT. Halim, Fauzan Yusuf Pratama, dan Eka Ardiansyah berkontribusi sebagai reviewer.', 'PokiPoki was built by Farid Alfiyansah with help from Claude AI and ChatGPT. Halim, Fauzan Yusuf Pratama and Eka Ardiansyah contribute as reviewers.')}</p>
         <div className="row wrap"><Brand file="claude.svg" name="Claude AI" /><Brand file="chatgpt.svg" name="ChatGPT" /></div>
       </section>
+      <section className="card stack"><h3>{t('Ikon dan gambar', 'Icons and artwork')}</h3>
+        <p className="small-text">{t('Ikon dari Phosphor Icons (lisensi MIT). Avatar, bingkai, aksesori, dan gelar disusun dari Fluent Emoji buatan Microsoft (lisensi MIT). Latar dari seri cetak “53 Stasiun Tōkaidō” karya Utagawa Hiroshige (domain publik).', 'Icons by Phosphor Icons (MIT). Avatars, frames, accessories and titles are built from Microsoft Fluent Emoji (MIT). Backgrounds come from Utagawa Hiroshige’s “53 Stations of the Tōkaidō” prints (public domain).')}</p>
+      </section>
       <section className="card stack"><h3>{t('Sumber materi', 'Material sources')}</h3>
         <p>{t('Sumber utama: bahan belajar LPKS X-JAPAN Kebumen. Sebagian daftar kata sifat berasal dari @kejepangan. Arti yang tidak ada di sumber ditandai sebagai saran AI dan baru terbit setelah disetujui admin.', 'Main source: LPKS X-JAPAN Kebumen study material. One adjective list comes from @kejepangan. Meanings missing from a source are marked as AI drafts and publish only after admin approval.')}</p>
         <a className="btn" href={LINKS.lpk} target="_blank" rel="noreferrer">lpksxjapan.com ↗</a>

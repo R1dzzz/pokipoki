@@ -6,6 +6,8 @@ import { rpc } from '../lib/supabase'
 import { type Card } from '../lib/types'
 import { hasKanji, isKana, romajiToKana, toHiragana } from '../lib/kana'
 import { speak, canSpeak, hasJapaneseVoice } from '../lib/speech'
+import Icon, { type IconName } from '../components/Icon'
+import { Diamonds } from '../components/Name'
 import { LevelOptions, Page, Japanese, Empty, Progress } from '../components/ui'
 
 const MODES = ['quiz', 'reverse', 'listening', 'kanji', 'typing', 'conjugation'] as const
@@ -40,13 +42,13 @@ export default function Practice({ mode }: { mode: string }) {
   const [level, setLevel] = useState('')
   const [onlySeen, setOnlySeen] = useState(false)
   if ((MODES as readonly string[]).includes(mode)) return <Session mode={mode as Mode} level={level} onlySeen={onlySeen} key={mode} />
-  const info: Record<Mode, [string, string, string]> = {
-    quiz: ['❓', 'Quiz', t('Jepang → arti', 'Japanese → meaning')],
-    reverse: ['🔁', t('Quiz balik', 'Reverse quiz'), t('Arti → Jepang', 'Meaning → Japanese')],
-    listening: ['🎧', t('Mendengar', 'Listening'), t('Dengar lalu pilih arti', 'Hear it, pick the meaning')],
-    kanji: ['漢', t('Kenali kanji', 'Kanji recognition'), t('Pilih cara baca', 'Pick the reading')],
-    typing: ['⌨️', t('Ketik kosakata', 'Vocabulary typing'), t('Ketik romaji atau kana', 'Type romaji or kana')],
-    conjugation: ['🧩', t('Perubahan kata kerja', 'Verb conjugation'), t('Tata bahasa: て, kamus, ない, た', 'Grammar: te, dictionary, nai, ta')],
+  const info: Record<Mode, [IconName, string, string]> = {
+    quiz: ['question-duotone', 'Quiz', t('Jepang → arti', 'Japanese → meaning')],
+    reverse: ['arrows-left-right-duotone', t('Quiz balik', 'Reverse quiz'), t('Arti → Jepang', 'Meaning → Japanese')],
+    listening: ['headphones-duotone', t('Mendengar', 'Listening'), t('Dengar lalu pilih arti', 'Hear it, pick the meaning')],
+    kanji: ['translate-duotone', t('Kenali kanji', 'Kanji recognition'), t('Pilih cara baca', 'Pick the reading')],
+    typing: ['keyboard-duotone', t('Ketik kosakata', 'Vocabulary typing'), t('Ketik romaji atau kana', 'Type romaji or kana')],
+    conjugation: ['puzzle-piece-duotone', t('Perubahan kata kerja', 'Verb conjugation'), t('Tata bahasa: て, kamus, ない, た', 'Grammar: te, dictionary, nai, ta')],
   }
   const base = cards.filter((c) => (!level || c.level === level) && (!onlySeen || states.has(c.id)))
   return (
@@ -55,9 +57,9 @@ export default function Practice({ mode }: { mode: string }) {
         <label className="check"><input type="checkbox" checked={onlySeen} onChange={(e) => setOnlySeen(e.target.checked)} />{t('Hanya yang sudah dipelajari', 'Only studied cards')}</label></div>
       <div className="grid2">{MODES.map((m) => {
         const n = pool(base, m).length
-        return <button key={m} className="card tile" disabled={n < 4} onClick={() => go('/practice/' + m)}><span className="state-icon">{info[m][0]}</span><b>{info[m][1]}</b><small className="muted">{info[m][2]}</small><small className="muted">{n} {t('kartu', 'cards')}</small></button>
+        return <button key={m} className="card tile" disabled={n < 4} onClick={() => go('/practice/' + m)}><Icon name={info[m][0]} size={30} className="tile-icon" /><b>{info[m][1]}</b><small className="muted">{info[m][2]}</small><small className="muted">{n} {t('kartu', 'cards')}</small></button>
       })}</div>
-      <Empty icon="📖" title="Reading & Listening JLPT">{t('Belum ada teks bacaan atau rekaman di bahan sumber, jadi bagian ini belum diisi. Mendengar memakai suara Jepang bawaan perangkat.', 'The source material has no reading passages or recordings yet. Listening uses your device’s Japanese voice.')}</Empty>
+      <Empty icon="book-open-duotone" title="Reading & Listening JLPT">{t('Belum ada teks bacaan atau rekaman di bahan sumber, jadi bagian ini belum diisi. Mendengar memakai suara Jepang bawaan perangkat.', 'The source material has no reading passages or recordings yet. Listening uses your device’s Japanese voice.')}</Empty>
     </Page>
   )
 }
@@ -101,7 +103,7 @@ function Session({ mode, level, onlySeen }: { mode: Mode; level: string; onlySee
   if (!q) {
     return (
       <Page title={t('Hasil', 'Results')} back="/practice">
-        <div className="card stack center pop"><div className="state-icon">{score.right >= 8 ? '🏆' : '💪'}</div><h2>{score.right}/{qs.length}</h2><p className="muted">+{score.xp} XP</p><button className="btn primary big" onClick={restart}>{t('Main lagi', 'Play again')}</button></div>
+        <div className="card stack center pop"><Icon name={score.right >= 8 ? 'trophy-duotone' : 'barbell'} size={48} className="state-icon" /><h2>{score.right}/{qs.length}</h2><p><Diamonds value={score.xp} plus size={22} /></p><button className="btn primary big" onClick={restart}>{t('Main lagi', 'Play again')}</button></div>
         {wrong.length > 0 && <><h3>{t('Perlu diulang', 'Worth reviewing')}</h3><ul className="list">{wrong.map((c) => <li key={c.id} className="card"><Japanese card={c} /><div>{c.meaning}</div></li>)}</ul></>}
       </Page>
     )
@@ -112,7 +114,7 @@ function Session({ mode, level, onlySeen }: { mode: Mode; level: string; onlySee
     <Page title={<Progress value={i + 1} max={qs.length} />} back="/practice">
       {mode === 'listening' && !hasJapaneseVoice() && <div className="notice">{t('Suara Jepang belum terpasang. Aktifkan di pengaturan Text-to-Speech HP Anda.', 'No Japanese voice installed. Add it in your phone’s Text-to-Speech settings.')}</div>}
       <div className="prompt card">
-        {mode === 'listening' && picked === null ? (canSpeak() ? <button className="btn primary big" onClick={play}>🔊 {t('Putar', 'Play')}</button> : <p>{t('Perangkat ini tidak mendukung suara.', 'This device has no speech support.')}</p>)
+        {mode === 'listening' && picked === null ? (canSpeak() ? <button className="btn primary big" onClick={play}><Icon name="speaker-high-fill" /> {t('Putar', 'Play')}</button> : <p>{t('Perangkat ini tidak mendukung suara.', 'This device has no speech support.')}</p>)
           : <span className={mode === 'reverse' || mode === 'typing' ? 'meaning' : 'jp-big'} lang={mode === 'reverse' || mode === 'typing' ? 'id' : 'ja'}>{q.prompt}</span>}
         {q.hint && <p className="muted">{q.hint}</p>}
       </div>
@@ -129,7 +131,7 @@ function Session({ mode, level, onlySeen }: { mode: Mode; level: string; onlySee
         <div className={`feedback ${correct ? 'right' : 'wrong'}`}>
           <b>{correct ? t('Benar!', 'Correct!') : t('Belum tepat', 'Not quite')}</b>
           <span><Japanese card={q.card} /> — {q.card.meaning}{mode === 'conjugation' && <> → <span lang="ja">{q.answer}</span></>}</span>
-          <button className="btn invert" onClick={next}>{t('Lanjut', 'Next')} →</button>
+          <button className="btn invert" onClick={next}>{t('Lanjut', 'Next')}</button>
         </div>
       )}
     </Page>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { go } from '../lib/router'
 import { useSettings, useT } from '../lib/settings'
+import Icon, { type IconName } from './Icon'
 import { furigana, toRomaji } from '../lib/kana'
 import { LEVELS, type Card } from '../lib/types'
 
@@ -8,7 +9,7 @@ export function Page({ title, sub, back, action, children }: { title: ReactNode;
   return (
     <main className="page">
       <header className="page-head">
-        {back && <button className="icon-btn" onClick={() => go(back)} aria-label="Back">←</button>}
+        {back && <button className="icon-btn" onClick={() => go(back)} aria-label="Back"><Icon name="arrow-left" /></button>}
         <div className="grow"><h1>{title}</h1>{sub && <p className="muted">{sub}</p>}</div>
         {action}
       </header>
@@ -17,8 +18,8 @@ export function Page({ title, sub, back, action, children }: { title: ReactNode;
   )
 }
 export const Loading = ({ label }: { label?: string }) => <div className="state" role="status"><div className="spinner" />{label}</div>
-export function Empty({ icon = '🗂️', title, children }: { icon?: string; title: string; children?: ReactNode }) {
-  return <div className="state card"><div className="state-icon">{icon}</div><strong>{title}</strong>{children && <div className="muted">{children}</div>}</div>
+export function Empty({ icon = 'tray-duotone', title, children }: { icon?: IconName; title: string; children?: ReactNode }) {
+  return <div className="state card"><Icon name={icon} size={40} className="state-icon" /><strong>{title}</strong>{children && <div className="muted">{children}</div>}</div>
 }
 export function ErrorBox({ error, retry }: { error: string; retry?: () => void }) {
   const t = useT()
@@ -60,12 +61,12 @@ export const romajiOf = (c: Pick<Card, 'reading' | 'written'>) => toRomaji(c.rea
 
 export function LevelBadge({ card }: { card: Pick<Card, 'level' | 'level_source' | 'category'> }) {
   const t = useT()
-  if (card.category === 'safety') return <span className="badge">⚠️ {t('Keselamatan kerja', 'Workplace safety')}</span>
+  if (card.category === 'safety') return <span className="badge"><Icon name="warning" size={13} /> {t('Keselamatan kerja', 'Workplace safety')}</span>
   if (!card.level) return null
   const verified = card.level_source !== 'suggested'
   return (
     <span className={`badge ${verified ? 'ok' : ''}`} title={verified ? t('Level tertulis di sumber atau diperiksa admin', 'Level stated by the source or checked by an admin') : t('Perkiraan level, belum diverifikasi', 'Estimated level, not verified')}>
-      {card.level} {verified ? '✓' : '· ' + t('perkiraan', 'estimate')}
+      {card.level} {verified ? <Icon name="check" size={12} /> : '· ' + t('perkiraan', 'estimate')}
     </span>
   )
 }
