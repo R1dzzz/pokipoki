@@ -7,7 +7,7 @@ import { CATALOG, type Item } from '../lib/catalog'
 import { bgUrl, cosmeticName, itemUrl, uploadPhoto } from '../lib/art'
 import { levelOf, type Profile } from '../lib/types'
 import { Page, Tabs, Loading, ErrorBox, useAsync, errorText } from '../components/ui'
-import Avatar from '../components/Avatar'
+import Showcase from '../components/Showcase'
 import Sheet from '../components/Sheet'
 import Icon, { type IconName } from '../components/Icon'
 import { Diamonds, League, Name } from '../components/Name'
@@ -22,6 +22,7 @@ export default function Me() {
   const [mine, setMine] = useState(false)
   const [error, setError] = useState(''), [name, setName] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const [open, setOpen] = useState<Cos | null>(null)
+  const [copied, setCopied] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const cos = useAsync(async () => { await rpc('get_achievements'); return rpc<Cos[]>('my_cosmetics') })
   if (!profile) return <Loading />
@@ -43,14 +44,15 @@ export default function Me() {
   const all = cos.data?.filter((c) => c.kind === kind && CATALOG[c.id]) ?? []
   const shown = mine ? all.filter((c) => c.owned) : all
   const tabs: [Kind, IconName, string][] = [['avatar', 'smiley', 'Avatar'], ['frame', 'circle-dashed', t('Bingkai', 'Frame')], ['background', 'image', t('Latar', 'Scene')], ['accessory', 'eyeglasses', t('Aksesori', 'Extras')], ['title', 'crown-simple', t('Gelar', 'Title')]]
-  const links: [string, IconName, string][] = [['quests', 'trophy-duotone', 'Quest'], ['friends', 'users-three-duotone', t('Teman', 'Friends')], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['stats', 'chart-bar-duotone', t('Statistik', 'Stats')], ['about', 'info-duotone', t('Tentang', 'About')], ...(profile.role === 'admin' ? [['admin', 'shield-check-duotone', 'Admin'] as [string, IconName, string]] : [])]
+  const links: [string, IconName, string][] = [['quests', 'trophy-duotone', 'Quest'], ['friends', 'users-three-duotone', t('Teman', 'Friends')], ['chat', 'chats-circle-duotone', 'Chat'], ['inbox', 'envelope-duotone', t('Kotak masuk', 'Inbox')], ['kana', 'translate-duotone', 'Kana'], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['stats', 'chart-bar-duotone', t('Statistik', 'Stats')], ['about', 'info-duotone', t('Tentang', 'About')], ...(profile.role === 'admin' ? [['admin', 'shield-check-duotone', 'Admin'] as [string, IconName, string]] : [])]
 
   return (
     <Page title={t('Profil', 'Profile')} action={<button className="icon-btn" onClick={() => go('/settings')} aria-label={t('Pengaturan', 'Settings')}><Icon name="gear-six" /></button>}>
-      <Showcase profile={profile}>
+      <Showcase profile={profile} footer={<span className="wallet"><Diamonds value={profile.diamonds ?? 0} size={22} /></span>}>
         {name === null ? <button className="bare name-btn" onClick={() => setName(profile.display_name)}><h2><Name verified={profile.verified && profile.role === 'admin'}>{profile.display_name}</Name></h2><Icon name="pencil-simple" size={16} /></button> :
           <form className="row" onSubmit={saveName}><input value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={24} required autoFocus /><button className="btn small primary" aria-label={t('Simpan', 'Save')}><Icon name="check" /></button></form>}
       </Showcase>
+      <div className="row center"><button className="uid" onClick={() => navigator.clipboard?.writeText(profile.friend_code).then(() => setCopied(true))}>UID <b>{profile.friend_code}</b> <Icon name={copied ? 'check' : 'copy'} size={16} /></button></div>
       <div className="row center wrap">
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) act(() => uploadPhoto(profile.id, profile.photo, f)) }} />
         <button className="btn small" disabled={busy} onClick={() => file.current?.click()}><Icon name="camera" size={17} /> {profile.photo ? t('Ganti foto', 'Change photo') : t('Unggah foto', 'Upload photo')}</button>
@@ -80,23 +82,6 @@ export default function Me() {
   )
 }
 
-/** The profile as others see it: scenery, avatar, name, title. */
-function Showcase({ profile, children }: { profile: Profile; children: React.ReactNode }) {
-  const t = useT()
-  const title = profile.title ? CATALOG[profile.title] : null
-  return (
-    <section className="showcase">
-      <div className="scene" style={{ backgroundImage: `url(${bgUrl(profile.background && CATALOG[profile.background] ? profile.background : 'bg_grid')})` }} />
-      <div className="showcase-body">
-        <Avatar id={profile.avatar} frame={profile.frame} accessory={profile.accessory} photo={profile.photo} size={132} />
-        {children}
-        {title && <span className="title-pill"><img src={itemUrl(title.art!)} width={20} height={20} alt="" />{cosmeticName(profile.title!, t)}</span>}
-        <span className="wallet"><Diamonds value={profile.diamonds ?? 0} size={22} /></span>
-      </div>
-    </section>
-  )
-}
-
 function Art({ id }: { id: string }) {
   const item = CATALOG[id]
   if (item.kind === 'background') return <img className="art-scene" src={bgUrl(id, true)} alt="" loading="lazy" />
@@ -109,7 +94,7 @@ function Status({ item, equipped }: { item: Cos; equipped: boolean }) {
   if (equipped) return <small className="state-tag used"><Icon name="check-circle-fill" size={13} /> {t('Dipakai', 'In use')}</small>
   if (item.owned) return <small className="state-tag">{t('Dimiliki', 'Owned')}</small>
   if (item.price) return <small className="state-tag"><Diamonds value={item.price} size={14} /></small>
-  return <small className="state-tag"><Icon name="lock-simple-fill" size={12} /> {item.unlock_type === 'season' ? t('Hadiah musim', 'Season') : t('Pencapaian', 'Achievement')}</small>
+  return <small className="state-tag"><Icon name="lock-simple-fill" size={12} /> {item.unlock_type === 'event' ? 'Event' : item.unlock_type === 'season' ? t('Hadiah musim', 'Season') : t('Pencapaian', 'Achievement')}</small>
 }
 
 function Detail({ item, profile, onClose, reload }: { item: Cos; profile: Profile; onClose: () => void; reload: () => void }) {
@@ -133,14 +118,14 @@ function Detail({ item, profile, onClose, reload }: { item: Cos; profile: Profil
   }
   return (
     <Sheet label={cosmeticName(item.id, t)} onClose={onClose}>
-      <Showcase profile={preview}><h2 className={bought ? 'pop' : ''}>{cosmeticName(item.id, t)}</h2></Showcase>
+      <Showcase profile={preview} footer={<span className="wallet"><Diamonds value={profile.diamonds ?? 0} size={22} /></span>}><h2 className={bought ? 'pop' : ''}>{cosmeticName(item.id, t)}</h2></Showcase>
       <div className="row between"><span className="badge">{rarity}</span>{item.price && !item.owned ? <b><Diamonds value={item.price} /></b> : null}</div>
       {error && <ErrorBox error={error} />}
       {bought && <p className="center ok-text">{t('Berhasil dibeli!', 'Purchased!')}</p>}
       {equipped ? <button className="btn big" disabled><Icon name="check" /> {t('Sedang dipakai', 'In use')}</button>
         : item.owned ? <button className="btn primary big" disabled={busy} onClick={() => run(async () => { await rpc('equip', { p_kind: item.kind, p_id: item.id }); onClose() })}>{t('Pakai', 'Use')}</button>
           : item.price ? <button className="btn primary big" disabled={busy || short > 0} onClick={() => run(async () => { await rpc('buy_cosmetic', { p_id: item.id }); setBought(true) })}>{short > 0 ? <>{t('Kurang', 'Need')} <Diamonds value={short} /></> : <>{t('Beli', 'Buy')} <Diamonds value={item.price} /></>}</button>
-            : <p className="notice">{item.unlock_type === 'season' ? t('Hanya bisa didapat sebagai hadiah akhir musim.', 'Only awarded at the end of a season.') : `${t('Terbuka setelah', 'Unlocks after')}: ${goals[item.unlock_value ?? ''] ?? item.unlock_value}`}</p>}
+            : <p className="notice">{item.unlock_type === 'event' ? t('Hadiah event Tahun Baru. Tidak dijual di toko.', 'A New Year event gift. Not sold in the shop.') : item.unlock_type === 'season' ? t('Hanya bisa didapat sebagai hadiah akhir musim.', 'Only awarded at the end of a season.') : `${t('Terbuka setelah', 'Unlocks after')}: ${goals[item.unlock_value ?? ''] ?? item.unlock_value}`}</p>}
       {short > 0 && !item.owned && <p className="muted small-text center">{t('Kumpulkan diamond dengan belajar kartu, latihan, quest, dan battle.', 'Earn diamonds by studying, practising, quests and battles.')}</p>}
       <button className="btn" onClick={onClose}>{t('Tutup', 'Close')}</button>
     </Sheet>

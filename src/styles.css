@@ -168,3 +168,49 @@ body:has(.wallpaper) { background:transparent } html { background:var(--bg) }
 [data-surface=glass] .sheet, [data-surface=liquid] .sheet { background-color:color-mix(in srgb, var(--bg) 82%, transparent) }
 @media (min-width:860px) { [data-surface=liquid] .nav { border-radius:0 } }
 @media (prefers-reduced-transparency:reduce) { .nav, .sheet, .toast, .flash, .showcase, .tabs, .card { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; background-color:var(--surface) !important } }
+
+/* people, chat, inbox, events, kana */
+.uid { display:inline-flex; align-items:center; gap:.45rem; background:var(--surface2); border:1px solid var(--line); border-radius:999px; padding:.4rem .9rem; min-height:40px; font-size:.85rem; color:var(--muted) } .uid b { color:var(--text); font-size:1rem; letter-spacing:.06em; font-variant-numeric:tabular-nums }
+.person { display:flex; align-items:center; gap:.6rem; text-align:left } .person b, .person small, .thread b, .thread small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.tappable { cursor:pointer }
+.search { position:relative; display:flex; align-items:center } .search > .icon { position:absolute; left:.85rem; color:var(--muted); pointer-events:none } .search input:not([type=checkbox]):not([type=range]):not([type=color]) { padding-left:2.6rem }
+.head-actions { gap:.4rem } .head-actions .icon-btn { position:relative }
+.count { display:inline-grid; place-items:center; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:var(--bad); color:#fff; font-size:.72rem; font-weight:700; font-style:normal; line-height:1 } .icon-btn > .count { position:absolute; top:-5px; right:-5px }
+.dot { display:inline-block; flex:none; width:10px; height:10px; border-radius:50%; background:var(--bad) } .nav button span { position:relative } .nav button span .dot { position:absolute; top:2px; right:10px }
+.thread-meta { display:flex; flex-direction:column; align-items:flex-end; gap:.25rem; flex:none }
+.round { display:grid; place-items:center; flex:none; width:46px; height:46px; border-radius:50%; background:var(--accent); color:var(--on-accent) }
+.room { min-height:100dvh; padding-bottom:0 } .room-head { position:sticky; top:0; z-index:5; background:var(--bg); padding:.3rem 0 }
+.msgs { flex:1; display:flex; flex-direction:column; justify-content:flex-end; gap:.35rem }
+.msg { display:flex; align-items:flex-end; gap:.4rem } .msg.mine { justify-content:flex-end } .msg-face { flex:none; align-self:flex-start }
+.bubble { display:flex; flex-direction:column; gap:.1rem; max-width:80%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:6px 18px 18px 18px; padding:.5rem .75rem .35rem; overflow-wrap:anywhere; user-select:text }
+.bubble b { font-size:.8rem } .bubble time { font-size:.66rem; color:var(--muted); align-self:flex-end } .bubble > span:not(.name) { white-space:pre-wrap }
+.mine .bubble { background:var(--accent); border-color:var(--accent); color:var(--on-accent); border-radius:18px 6px 18px 18px } .mine .bubble time { color:inherit; opacity:.7 } .bubble.gone { opacity:.6; font-style:italic }
+.composer { position:sticky; bottom:0; display:flex; flex-direction:column; gap:.45rem; background:var(--bg); padding:.5rem 0 calc(.6rem + env(safe-area-inset-bottom)) } .composer .send { width:48px; height:48px; padding:0; flex:none }
+.quote { background:var(--surface2); border-radius:12px; padding:.6rem .8rem; overflow-wrap:anywhere; white-space:pre-wrap }
+.prewrap { white-space:pre-wrap; overflow-wrap:anywhere }
+.mail.unseen { border-color:var(--accent) } .badge.hot { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:700 }
+.rewards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem } .rewards li { display:flex; flex-direction:column; align-items:center; gap:.15rem; text-align:center; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:.5rem .3rem; animation:pop-in 320ms var(--ease-out) backwards; animation-delay:calc(var(--i, 0) * 80ms) }
+.rewards .item-art { height:72px } .rewards b { font-size:.8rem; line-height:1.2 } .rewards small { font-size:.7rem; color:var(--muted) }
+.event-banner { position:relative; display:block; width:100%; flex:none; border:1px solid var(--line); border-radius:24px; overflow:hidden; background:var(--surface); text-align:left } .event-banner img { display:block; width:100%; height:auto }
+.event-caption { display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.7rem .85rem; color:var(--text) }
+.event-art { position:relative; flex:none; border-radius:24px; overflow:hidden } .event-art > img { display:block; width:100%; height:auto }
+.confetti { position:absolute; inset:0; overflow:hidden; pointer-events:none } .confetti img { position:absolute; top:-40px; animation:fall 1.8s var(--ease-in-out) forwards }
+.gift-stage { display:flex; justify-content:center; flex:none } .gift-box { width:140px; height:140px; animation:bob 1.8s var(--ease-in-out) infinite } .gift-box.shake { animation:shake .3s linear infinite }
+.presets { display:flex; flex-direction:column; gap:.55rem } .preset { display:block; border:1px solid var(--line); border-radius:20px; overflow:hidden; background:var(--surface); text-align:center } .preset img { display:block; width:100%; height:120px; object-fit:cover; object-position:50% 80% } .preset b { display:block; padding:.5rem }
+.picked { display:flex; flex-wrap:wrap; gap:.4rem } .picked button { position:relative; width:64px; background:var(--surface2); border:1px solid var(--line); border-radius:14px; padding:.25rem } .picked .item-art { height:52px } .picked button > .icon { position:absolute; top:2px; right:2px }
+.picker { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; max-height:300px; overflow-y:auto } .picker button { display:flex; flex-direction:column; align-items:center; background:var(--surface2); border:2px solid var(--line); border-radius:14px; padding:.25rem; min-width:0 } .picker button.on { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 18%, var(--surface)) } .picker .item-art { height:56px } .picker small { font-size:.66rem; line-height:1.15; overflow-wrap:anywhere }
+textarea { resize:vertical }
+.starter .thread b, .starter .thread small { white-space:normal }
+.event-caption > b { min-width:0 } .event-caption .btn { flex:none; white-space:nowrap } .row.wrap > .btn.grow { white-space:nowrap }
+.person-pick { width:100%; background:none; border:1px solid var(--line); border-radius:14px; padding:.4rem .6rem; text-align:left }
+.starter { width:100%; flex:none; border-color:var(--accent) } .starter-kana { display:grid; place-items:center; flex:none; width:52px; height:52px; border-radius:16px; background:var(--accent); color:var(--on-accent); font-size:1.15rem; font-weight:700 }
+.kana-row.next { border-color:var(--accent) } .done-mark { color:var(--good) }
+.kana-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem } .kana-grid button { display:flex; flex-direction:column; align-items:center; gap:.1rem; text-align:center; padding:.8rem .4rem } .kana-grid b { font-size:2rem; line-height:1.2 } .kana-grid small { color:var(--muted) }
+.kana-ask { display:grid; place-items:center; min-height:180px; font-size:5rem; font-weight:700 } .choices.two { grid-template-columns:1fr 1fr }
+@keyframes pop-in { from { opacity:0; transform:scale(.85) translateY(10px) } }
+@keyframes fall { to { transform:translateY(460px) rotate(300deg); opacity:0 } }
+@keyframes bob { 50% { transform:translateY(-10px) } }
+@keyframes shake { 0%, 100% { transform:rotate(0) } 25% { transform:rotate(-9deg) scale(1.05) } 75% { transform:rotate(9deg) scale(1.05) } }
+@media (prefers-reduced-motion:reduce) { .confetti { display:none } .gift-box, .rewards li { animation:none } }
+[data-motion=off] .confetti, [data-motion=reduced] .confetti { display:none }
+:is([data-surface=glass], [data-surface=liquid]) :is(.room-head, .composer) { background:color-mix(in srgb, var(--bg) 55%, transparent); border-radius:22px; padding-left:.45rem; padding-right:.45rem; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px) }

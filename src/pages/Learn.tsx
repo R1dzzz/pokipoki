@@ -5,6 +5,8 @@ import { useStore, unitsFor, STAGES, type Unit } from '../lib/data'
 import { LEVELS } from '../lib/types'
 import { supabase } from '../lib/supabase'
 import Icon from '../components/Icon'
+import { loadKana } from './Kana'
+import { KANA_TOTAL } from '../lib/kanaChart'
 import { Page, Tabs, Progress, Empty, Japanese, LevelBadge, LevelOptions, categoryName, useAsync, Loading, ErrorBox } from '../components/ui'
 
 export default function Learn() {
@@ -46,6 +48,7 @@ function Path() {
   }
   return (
     <>
+      <StarterCard />
       <div className="chips">{[...LEVELS, 'safety'].map((l) => <button key={l} className={`${l === level ? 'on' : ''} ${filled.has(l) ? '' : 'empty'}`} onClick={() => { setLevel(l); sessionStorage.setItem('pp_level', l) }}>{l === 'safety' ? <><Icon name="warning" size={15} /> K3</> : l}</button>)}</div>
       {units.length === 0 ? (
         <Empty icon="tray-duotone" title={t(`${level === 'safety' ? 'K3' : level} masih kosong`, `${level === 'safety' ? 'Safety' : level} is still empty`)}>{t('Materinya belum ada. Bagian ini terisi kalau admin sudah menerbitkan materinya.', 'There is no material yet. It fills up once an admin publishes some.')}</Empty>
@@ -66,6 +69,20 @@ function Path() {
           </section>)
       })}
     </>
+  )
+}
+
+function StarterCard() {
+  const t = useT()
+  const done = useAsync(loadKana)
+  const n = done.data?.size ?? 0
+  return (
+    <button className="card row starter" onClick={() => go('/kana')}>
+      <span className="starter-kana" lang="ja" aria-hidden="true">あア</span>
+      <span className="grow thread"><b>{t('Starter pack: Hiragana & Katakana', 'Starter pack: Hiragana & Katakana')}</b>
+        <Progress value={n} max={KANA_TOTAL} /><small className="muted">{n >= KANA_TOTAL ? t('Selesai. Bisa diulang kapan saja.', 'Done. Revisit any time.') : n ? `${n}/${KANA_TOTAL} ${t('baris', 'rows')}` : t('Belum kenal huruf Jepang? Mulai di sini.', 'New to Japanese letters? Start here.')}</small></span>
+      <Icon name="arrow-right" />
+    </button>
   )
 }
 

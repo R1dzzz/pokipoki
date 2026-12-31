@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { supabase, rpc } from '../lib/supabase'
 import Icon from '../components/Icon'
 import { Name } from '../components/Name'
+import AdminMail from './AdminMail'
+import AdminReports from './AdminReports'
 import { useT } from '../lib/settings'
 import { useStore } from '../lib/data'
 import { parseLines, pdfText } from '../lib/importer'
@@ -12,15 +14,16 @@ type Row = { id: number; written: string; reading: string; meaning: string; cate
 const COLS = 'id,written,reading,meaning,category,level,level_source,origin,flag,fix,dup,sources,status,is_guest'
 type Filter = 'clean' | 'flag' | 'ai' | 'dup' | 'approved' | 'rejected'
 
-export default function Admin() {
+export default function Admin({ arg }: { arg?: string }) {
   const t = useT()
   const { profile } = useStore()
-  const [tab, setTab] = useState<'review' | 'import' | 'team'>('review')
+  const giftTo = arg?.startsWith('gift-') ? arg.slice(5) : undefined
+  const [tab, setTab] = useState<'review' | 'import' | 'mail' | 'reports' | 'team'>(arg ? 'mail' : 'review')
   if (profile?.role !== 'admin') return <Page title="Admin" back="/"><Empty icon="lock-simple" title={t('Khusus admin', 'Admins only')} /></Page>
   return (
     <Page title="Admin" back="/me">
-      <Tabs value={tab} onChange={setTab} items={[['review', t('Tinjau materi', 'Review')], ['import', t('Impor', 'Import')], ['team', t('Admin & centang', 'Admins')]]} />
-      {tab === 'review' ? <Review /> : tab === 'import' ? <Import /> : <Team />}
+      <div className="chips" role="tablist">{([['review', t('Tinjau materi', 'Review')], ['import', t('Impor', 'Import')], ['mail', t('Pesan & hadiah', 'Messages & gifts')], ['reports', t('Laporan', 'Reports')], ['team', t('Admin & centang', 'Admins')]] as const).map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}</button>)}</div>
+      {tab === 'review' ? <Review /> : tab === 'import' ? <Import /> : tab === 'mail' ? <AdminMail giftTo={giftTo} /> : tab === 'reports' ? <AdminReports /> : <Team />}
     </Page>
   )
 }
@@ -199,7 +202,7 @@ function Import() {
   )
 }
 
-type AdminRow = { id: string; email: string; display_name: string; is_owner: boolean; verified: boolean }
+type AdminRow = { id: string; email: string; display_name: string; is_owner: boolean; verified: boolean; can_gift: boolean }
 
 /** Blue check, photo moderation and (owner only) who is an admin. The server re-checks every call. */
 function Team() {
@@ -244,6 +247,8 @@ function Team() {
           <div className="card stack tight" key={a.id}>
             <div className="row"><div className="grow"><b><Name verified={a.verified}>{a.display_name}</Name></b><p className="muted small-text">{a.email}{a.is_owner ? t(' · pemilik', ' · owner') : ''}</p></div>
               <Switch on={a.verified} label={`${t('Centang biru', 'Blue check')} ${a.email}`} onClick={() => check(a.id, !a.verified)} /></div>
+            {!a.is_owner && <div className="row between"><span className="small-text">{t('Boleh mengirim hadiah', 'May send gifts')}</span>
+              <Switch on={a.can_gift} label={`${t('Boleh kirim hadiah', 'May send gifts')} ${a.email}`} onClick={() => run(() => rpc('set_can_gift', { p_user: a.id, p_on: !a.can_gift }), a.can_gift ? t('Izin hadiah dicabut', 'Gift permission removed') : t('Sekarang boleh kirim hadiah', 'Can now send gifts'))} /></div>}
             {!a.is_owner && <button className="btn small danger" disabled={busy} onClick={() => confirm(t(`Cabut admin dari ${a.email}?`, `Remove admin from ${a.email}?`)) && change(a.email, false)}>{t('Cabut admin', 'Remove admin')}</button>}
           </div>
         ))}

@@ -1,10 +1,15 @@
+import { useEffect, useState } from 'react'
+import { rpc } from '../lib/supabase'
+import { useCounts, type Mail } from '../lib/social'
+import Sheet from '../components/Sheet'
+import { readJSON, writeJSON } from '../lib/settings'
 import { go } from '../lib/router'
 import { useT, useSettings } from '../lib/settings'
 import { useStore, pendingCount } from '../lib/data'
 import { levelOf, xpForLevel, league } from '../lib/types'
 import Icon, { type IconName } from '../components/Icon'
 import { Diamonds, Name } from '../components/Name'
-import { itemUrl } from '../lib/art'
+import { eventUrl, itemUrl } from '../lib/art'
 import { Page, Progress, ErrorBox, Loading } from '../components/ui'
 import Avatar from '../components/Avatar'
 
@@ -12,6 +17,7 @@ export default function Home() {
   const t = useT()
   const { settings } = useSettings()
   const { profile, cards, states, loading, error, refresh } = useStore()
+  const counts = useCounts()
   if (!profile) return loading ? <Loading /> : <Page title="PokiPoki"><ErrorBox error={error ?? t('Profil belum termuat', 'Profile not loaded')} retry={refresh} /></Page>
   const now = Date.now()
   const due = cards.filter((c) => { const s = states.get(c.id); return s && new Date(s.due).getTime() <= now }).length
@@ -24,7 +30,12 @@ export default function Home() {
   const week = Array.from({ length: 7 }, (_, i) => new Date(now - (6 - i) * 864e5))
   const studied = new Set([...states.values()].map((s) => new Date(s.last_review).toDateString()))
   return (
-    <Page title={<>{t('Halo,', 'Hi,')} <span className="dim"><Name verified={profile.verified && profile.role === 'admin'}>{profile.display_name}</Name></span></>} action={<button className="bare" onClick={() => go('/me')}><Avatar id={profile.avatar} frame={profile.frame} accessory={profile.accessory} photo={profile.photo} size={60} /></button>}>
+    <Page title={<>{t('Halo,', 'Hi,')} <span className="dim"><Name verified={profile.verified && profile.role === 'admin'}>{profile.display_name}</Name></span></>} action={<div className="row head-actions">
+      <button className="icon-btn" aria-label={t('Kotak masuk', 'Inbox')} onClick={() => go('/inbox')}><Icon name="envelope-simple" size={22} />{counts.mail > 0 && <i className="count">{counts.mail}</i>}</button>
+      <button className="icon-btn" aria-label="Chat" onClick={() => go('/chat')}><Icon name="chat-circle-dots" size={22} />{counts.chat > 0 && <i className="count">{counts.chat}</i>}</button>
+      <button className="bare" aria-label={t('Profil', 'Profile')} onClick={() => go('/me')}><Avatar id={profile.avatar} frame={profile.frame} accessory={profile.accessory} photo={profile.photo} size={48} /></button></div>}>
+      <EventBanner />
+      {counts.friends > 0 && <button className="notice wide tappable" onClick={() => go('/friends')}><Icon name="user-plus" /> <span className="grow">{counts.friends} {t('permintaan pertemanan baru', 'new friend requests')}</span><Icon name="arrow-right" /></button>}
       {error && <ErrorBox error={error} retry={refresh} />}
       {pendingCount() > 0 && <div className="notice">{pendingCount()} {t('jawaban menunggu sinkron', 'answers waiting to sync')}</div>}
       <div className="stats3 card">
@@ -37,6 +48,11 @@ export default function Home() {
         <Progress value={profile.xp - lo} max={hi - lo} />
       </div>
       <div className="week">{week.map((d) => <div key={d.toISOString()} className={`${studied.has(d.toDateString()) ? 'done' : ''} ${d.toDateString() === today ? 'today' : ''}`}><i />{d.toLocaleDateString(settings.lang, { weekday: 'short' })}<b>{d.getDate()}</b></div>)}</div>
+      {states.size === 0 && <button className="card row starter" onClick={() => go('/kana')}>
+        <span className="starter-kana" lang="ja" aria-hidden="true">あア</span>
+        <span className="grow thread"><b>{t('Baru mulai? Kenali kana dulu', 'New here? Learn kana first')}</b><small className="muted">{t('Starter pack hiragana & katakana', 'Hiragana & katakana starter pack')}</small></span>
+        <Icon name="arrow-right" />
+      </button>}
       <section className="hero-card">
         <div><h2>{due + fresh} {t('kartu menunggu', 'cards waiting')}</h2><p>{due} {t('ulang', 'review')} · {fresh} {t('baru', 'new')}</p></div>
         <button className="btn invert big" disabled={!due && !fresh} onClick={() => go('/study/due')}>{t('Mulai', 'Start')} <Icon name="arrow-right" /></button>
@@ -48,5 +64,41 @@ export default function Home() {
         ))}
       </div>
     </Page>
+  )
+}
+
+/** An unopened event gift takes the top of the screen, and pops up once per device. */
+function EventBanner() {
+  const t = useT()
+  const counts = useCounts()
+  const [mail, setMail] = useState<Mail | null>(null)
+  const [popup, setPopup] = useState(false)
+  useEffect(() => {
+    let live = true
+    rpc<Mail[]>('inbox').then((list) => {
+      const m = list.find((x) => x.kind === 'event' && !x.claimed) ?? null
+      if (!live) return
+      setMail(m)
+      if (m && !readJSON<number[]>('pp_event_seen', []).includes(m.id)) setPopup(true)
+    }).catch(() => {})
+    return () => { live = false }
+  }, [counts.mail])
+  if (!mail) return null
+  const dismiss = () => { setPopup(false); writeJSON('pp_event_seen', [...readJSON<number[]>('pp_event_seen', []), mail.id]) }
+  const openIt = () => { dismiss(); go('/event/' + mail.id) }
+  return (
+    <>
+      <button className="event-banner" onClick={openIt}>
+        <img src={eventUrl} alt="" width={960} height={640} />
+        <span className="event-caption"><b>{mail.title}</b><span className="btn primary small"><Icon name="gift-fill" size={16} /> {t('Buka hadiah', 'Open gift')}</span></span>
+      </button>
+      {popup && <Sheet label={mail.title} onClose={dismiss}>
+        <div className="event-art"><img src={eventUrl} alt="" /></div>
+        <h2 className="center">{mail.title}</h2>
+        {mail.body && <p className="center muted">{mail.body}</p>}
+        <button className="btn primary big" onClick={openIt}><Icon name="gift-fill" /> {t('Buka hadiah', 'Open gift')}</button>
+        <button className="btn" onClick={dismiss}>{t('Nanti', 'Later')}</button>
+      </Sheet>}
+    </>
   )
 }

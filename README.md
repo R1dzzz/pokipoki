@@ -36,7 +36,7 @@ Catatan: proyek Supabase gratis dijeda otomatis kalau lama tidak dipakai. Aktifk
 
 ### Memakai proyek Supabase lain
 
-Buat proyek baru, buka **SQL Editor**, jalankan semua file di `supabase/migrations/` berurutan (`0001` sampai `0005`), lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di Vercel.
+Buat proyek baru, buka **SQL Editor**, jalankan semua file di `supabase/migrations/` berurutan (`0001` sampai `0007`), lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di Vercel.
 
 Kunci *publishable/anon* memang aman berada di browser; aksesnya dibatasi Row Level Security. **Jangan** pernah memasukkan kunci `service_role`/`secret` ke aplikasi atau GitHub.
 
@@ -92,6 +92,14 @@ Nama tahap ada di `STAGES` pada `src/lib/data.ts`; posisi kartu disimpan di kolo
 - Foto profil diunggah dari halaman Saya, diperkecil di HP, lalu disimpan di bucket publik `avatars`. Admin bisa menghapus foto pengguna dari Saya → Admin → Admin & centang.
 - Centang biru hanya untuk admin, dinyalakan atau dimatikan di panel yang sama.
 - Ikon: [Phosphor](https://phosphoricons.com) (MIT). Gambar koleksi: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT) dan cetak Tōkaidō karya Hiroshige (domain publik).
+
+## Teman, chat, kotak masuk, dan event
+
+- Setiap pengguna punya UID 9 angka (tampil di profil). Teman bisa dicari lewat nama atau UID.
+- Chat: ruang global dan pesan pribadi, dengan lapor dan blokir. Admin bisa memoderasi ruang global dan pesan yang dilaporkan (Admin → Laporan), tidak membaca chat pribadi lain.
+- Kotak masuk berisi pengumuman dan hadiah. Kirim dari **Saya → Admin → Pesan & hadiah**. Hanya pemilik yang bisa mengirim hadiah, ditambah admin yang diizinkan pemilik di Admin & centang.
+- Paket Tahun Baru 2027 ada di panel yang sama. Tekan paketnya lalu **Kirim**; kalau dikirim sebelum 1 Januari, hadiahnya muncul otomatis jam 00.00.
+- Starter pack hiragana & katakana ada di halaman Belajar.
 
 ## Hal yang perlu diketahui
 

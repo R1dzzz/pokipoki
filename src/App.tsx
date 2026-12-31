@@ -9,6 +9,7 @@ import type { Card, Profile, ReviewState } from './lib/types'
 import { Loading, errorText } from './components/ui'
 import Icon, { type IconName } from './components/Icon'
 import { bgUrl } from './lib/art'
+import { useCounts, useCountsPoll } from './lib/social'
 import { CATALOG } from './lib/catalog'
 import { PokiMark } from './components/Logo'
 
@@ -26,6 +27,11 @@ const Me = lazy(() => import('./pages/Me'))
 const Stats = lazy(() => import('./pages/Stats'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const About = lazy(() => import('./pages/About'))
+const Profile_ = lazy(() => import('./pages/Profile'))
+const Chat = lazy(() => import('./pages/Chat'))
+const Inbox = lazy(() => import('./pages/Inbox'))
+const EventPage = lazy(() => import('./pages/Event'))
+const Kana = lazy(() => import('./pages/Kana'))
 const Admin = lazy(() => import('./pages/Admin'))
 
 export default function App() {
@@ -55,6 +61,8 @@ function Root() {
   const [error, setError] = useState<string | null>(null)
   const userId = session?.user.id ?? null
   const { settings } = useSettings()
+  useCountsPoll(userId)
+  const counts = useCounts()
   const scene = profile?.background && CATALOG[profile.background] ? profile.background : 'bg_grid'
 
   useEffect(() => {
@@ -125,6 +133,7 @@ function Root() {
   if (session === undefined) return <Loading />
   const path = route.split('?')[0]
   const [, head = '', arg = ''] = path.split('/')
+  const bare = head === 'study' || (head === 'chat' && !!arg) // full-screen pages
 
   let page: ReactNode
   if (head === 'about') page = <About />
@@ -135,7 +144,8 @@ function Root() {
     page = {
       '': <Home />, login: <Home />, learn: <Learn />, study: <Study scope={arg || 'due'} />, decks: <Decks deckId={arg} />,
       practice: <Practice mode={arg} />, battle: <Battle id={arg} />, friends: <Social tab="friends" />, ranks: <Social tab="ranks" />,
-      quests: <Quests />, me: <Me />, stats: <Stats />, admin: <Admin />,
+      quests: <Quests />, me: <Me />, stats: <Stats />, admin: <Admin arg={arg} />,
+      u: <Profile_ who={arg} />, chat: <Chat room={arg} />, inbox: <Inbox />, event: <EventPage mail={arg} />, kana: <Kana lesson={arg} />,
     }[head] ?? <Home />
   }
   const nav: [string, IconName, IconName, string][] = [
@@ -145,14 +155,14 @@ function Root() {
   return (
     <StoreContext.Provider value={store}>
       {settings.wallpaper && <div className="wallpaper" style={{ backgroundImage: `url(${bgUrl(scene)})` }} />}
-      {session && head !== 'study' && (
+      {session && !bare && (
         <nav className="nav">
           <button className="brand" onClick={() => go('/')}><PokiMark /> PokiPoki</button>
-          {nav.map(([p, icon, active, label]) => <button key={p} className={head === p ? 'on' : ''} onClick={() => go('/' + p)}><span><Icon name={head === p ? active : icon} size={24} /></span><small>{label}</small></button>)}
+          {nav.map(([p, icon, active, label]) => <button key={p} className={head === p ? 'on' : ''} onClick={() => go('/' + p)}><span><Icon name={head === p ? active : icon} size={24} />{p === 'me' && counts.mail + counts.chat > 0 && <i className="dot" />}</span><small>{label}</small></button>)}
         </nav>
       )}
       {session && !(head === 'battle' && arg) && <Invites />}
-      <div className={session && head !== 'study' ? 'with-nav' : ''} key={head}>
+      <div className={session && !bare ? 'with-nav' : ''} key={head}>
         <Suspense fallback={<Loading />}>{page}</Suspense>
       </div>
     </StoreContext.Provider>

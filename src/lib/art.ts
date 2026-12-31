@@ -34,3 +34,4 @@ export async function uploadPhoto(userId: string, current: string | null | undef
   if (error) throw error
   if (current) await store.remove([current])
 }
+export const eventUrl = '/art/event/ny2027.webp'
