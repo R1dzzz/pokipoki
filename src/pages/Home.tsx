@@ -11,13 +11,13 @@ import Icon, { type IconName } from '../components/Icon'
 import { Diamonds, Name } from '../components/Name'
 import { eventUrl, itemUrl } from '../lib/art'
 import { Page, Progress, ErrorBox, Loading } from '../components/ui'
-import Avatar from '../components/Avatar'
 
 export default function Home() {
   const t = useT()
   const { settings } = useSettings()
   const { profile, cards, states, loading, error, refresh } = useStore()
   const counts = useCounts()
+  const [more, setMore] = useState(false)
   if (!profile) return loading ? <Loading /> : <Page title="PokiPoki"><ErrorBox error={error ?? t('Profil belum termuat', 'Profile not loaded')} retry={refresh} /></Page>
   const now = Date.now()
   const due = cards.filter((c) => { const s = states.get(c.id); return s && new Date(s.due).getTime() <= now }).length
@@ -32,8 +32,7 @@ export default function Home() {
   return (
     <Page title={<>{t('Halo,', 'Hi,')} <span className="dim"><Name verified={profile.verified && profile.role === 'admin'}>{profile.display_name}</Name></span></>} action={<div className="row head-actions">
       <button className="icon-btn" aria-label={t('Kotak masuk', 'Inbox')} onClick={() => go('/inbox')}><Icon name="envelope-simple" size={22} />{counts.mail > 0 && <i className="count">{counts.mail}</i>}</button>
-      <button className="icon-btn" aria-label="Chat" onClick={() => go('/chat')}><Icon name="chat-circle-dots" size={22} />{counts.chat > 0 && <i className="count">{counts.chat}</i>}</button>
-      <button className="bare" aria-label={t('Profil', 'Profile')} onClick={() => go('/me')}><Avatar id={profile.avatar} frame={profile.frame} accessory={profile.accessory} photo={profile.photo} size={48} /></button></div>}>
+      <button className="icon-btn" aria-label="Chat" onClick={() => go('/chat')}><Icon name="chat-circle-dots" size={22} />{counts.chat > 0 && <i className="count">{counts.chat}</i>}</button></div>}>
       <EventBanner />
       {counts.friends > 0 && <button className="notice wide tappable" onClick={() => go('/friends')}><Icon name="user-plus" /> <span className="grow">{counts.friends} {t('permintaan pertemanan baru', 'new friend requests')}</span><Icon name="arrow-right" /></button>}
       {error && <ErrorBox error={error} retry={refresh} />}
@@ -59,10 +58,13 @@ export default function Home() {
       </section>
       {!loading && cards.length === 0 && <div className="notice">{t('Belum ada materi yang diterbitkan.', 'No material has been published yet.')} {profile.role === 'admin' && <a href="#/admin">{t('Buka panel admin', 'Open admin panel')}</a>}</div>}
       <div className="grid2">
-        {([['learn', 'map-trifold-duotone', t('Jalur belajar', 'Guided path'), 'N5 sampai N1'], ['decks', 'cards-duotone', 'Deck', t('Buat & impor', 'Create & import')], ['quests', 'trophy-duotone', 'Quest', t('Harian & mingguan', 'Daily & weekly')], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking'), 'Leaderboard'], ['friends', 'users-three-duotone', t('Teman', 'Friends'), t('Ajak battle', 'Challenge')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics'), 'Retention']] as [string, IconName, string, string][]).map(([p, i, h, s]) => (
-          <button key={p} className="card tile" onClick={() => go('/' + p)}><Icon name={i} size={30} className="tile-icon" /><b>{h}</b><small className="muted">{s}</small></button>
-        ))}
+        <button className="card tile" onClick={() => go('/quests')}><Icon name="trophy-duotone" size={30} className="tile-icon" /><b>Quest</b><small className="muted">{t('Harian & mingguan', 'Daily & weekly')}</small></button>
+        <button className="card tile" onClick={() => setMore(true)}><Icon name="cards-duotone" size={30} className="tile-icon" /><b>{t('Menu lainnya', 'More')}</b><small className="muted">{t('Deck, peringkat, statistik', 'Decks, ranking, stats')}</small></button>
       </div>
+      {more && <Sheet label={t('Menu lainnya', 'More')} onClose={() => setMore(false)}>
+        <h2>{t('Menu lainnya', 'More')}</h2>
+        {([['decks', 'cards-duotone', t('Deck: buat & impor', 'Decks: create & import')], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['friends', 'users-three-duotone', t('Teman', 'Friends')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics')]] as [string, IconName, string][]).map(([p, i, label]) => <button key={p} className="btn menu-row" onClick={() => go('/' + p)}><Icon name={i} size={22} /> {label}</button>)}
+      </Sheet>}
     </Page>
   )
 }
@@ -71,6 +73,7 @@ export default function Home() {
 function EventBanner() {
   const t = useT()
   const counts = useCounts()
+  const { profile } = useStore()
   const [mail, setMail] = useState<Mail | null>(null)
   const [popup, setPopup] = useState(false)
   useEffect(() => {
@@ -92,7 +95,7 @@ function EventBanner() {
         <img src={eventUrl} alt="" width={960} height={640} />
         <span className="event-caption"><b>{mail.title}</b><span className="btn primary small"><Icon name="gift-fill" size={16} /> {t('Buka hadiah', 'Open gift')}</span></span>
       </button>
-      {popup && <Sheet label={mail.title} onClose={dismiss}>
+      {popup && profile?.tutorial_done !== false && <Sheet label={mail.title} onClose={dismiss}>
         <div className="event-art"><img src={eventUrl} alt="" /></div>
         <h2 className="center">{mail.title}</h2>
         {mail.body && <p className="center muted">{mail.body}</p>}

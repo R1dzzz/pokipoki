@@ -5,6 +5,7 @@ import Icon from '../components/Icon'
 import { Page } from '../components/ui'
 import { useStore } from '../lib/data'
 import { supabase } from '../lib/supabase'
+import PushToggle from '../components/PushToggle'
 
 type InstallEvent = Event & { prompt: () => Promise<void> }
 let installEvent: InstallEvent | null = null
@@ -13,6 +14,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEven
 export default function SettingsPage() {
   const t = useT()
   const { settings: s, set } = useSettings()
+  const signedIn = !!useStore().userId
   const [canInstall, setCanInstall] = useState(!!installEvent)
   useEffect(() => { const h = () => setTimeout(() => setCanInstall(true)); addEventListener('beforeinstallprompt', h); return () => removeEventListener('beforeinstallprompt', h) }, [])
   const select = <K extends keyof Settings>(key: K, items: [Settings[K], string][]) => (
@@ -52,6 +54,7 @@ export default function SettingsPage() {
         <label>{t('Kartu baru per hari', 'New cards per day')}: <b>{s.newPerDay}</b><input type="range" min={0} max={50} step={5} value={s.newPerDay} onChange={(e) => set({ newPerDay: Number(e.target.value) })} /></label>
         <label>{t('Kecepatan suara', 'Voice speed')}: <b>{s.rate}×</b><input type="range" min={0.5} max={1.3} step={0.1} value={s.rate} onChange={(e) => set({ rate: Number(e.target.value) })} /></label>
       </section>
+      {signedIn && <section className="card stack"><h3>{t('Notifikasi', 'Notifications')}</h3><PushToggle /></section>}
       <Password />
       <section className="card stack"><h3>{t('Pasang aplikasi', 'Install app')}</h3>
         {canInstall && installEvent ? <button className="btn primary" onClick={() => installEvent!.prompt().then(() => { installEvent = null; setCanInstall(false) })}><Icon name="download-simple" /> {t('Pasang PokiPoki', 'Install PokiPoki')}</button>

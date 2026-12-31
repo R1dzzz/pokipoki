@@ -52,7 +52,7 @@ export default function AdminMail({ giftTo }: { giftTo?: string }) {
     setEveryone(true); setMsg(''); setError('')
   }
   const news = () => {
-    setForm({ ...EMPTY(), title: 'Fitur baru di PokiPoki', body: 'Sekarang ada chat global dan pribadi, profil pengguna, UID, cari teman, starter pack hiragana & katakana, dan kotak masuk ini.' })
+    setForm({ ...EMPTY(), title: 'Fitur baru di PokiPoki', body: '' })
     setEveryone(true); setMsg(''); setError('')
   }
 
@@ -87,7 +87,7 @@ export default function AdminMail({ giftTo }: { giftTo?: string }) {
       <form className="card stack" onSubmit={submit}>
         <h3>{canGift ? t('Kirim pesan atau hadiah', 'Send a message or gift') : t('Kirim pengumuman', 'Send an announcement')}</h3>
         <label>{t('Judul', 'Title')}<input value={form.title} onChange={(e) => set({ title: e.target.value })} required maxLength={80} /></label>
-        <label>{t('Isi pesan', 'Message')}<textarea rows={3} value={form.body} onChange={(e) => set({ body: e.target.value })} maxLength={1000} /></label>
+        <label>{t('Isi pesan', 'Message')}<textarea rows={3} placeholder={t('Tulis apa yang baru…', 'What is new…')} value={form.body} onChange={(e) => set({ body: e.target.value })} maxLength={1000} /></label>
         {canGift && <>
           <label>Diamond<input type="number" inputMode="numeric" min={0} max={100000} value={form.diamonds || ''} placeholder="0" onChange={(e) => set({ diamonds: Math.min(100000, Math.max(0, Math.floor(Number(e.target.value) || 0))) })} /></label>
           {form.items.length > 0 && <div className="picked">{form.items.map((id) => <button type="button" key={id} aria-label={`${t('Hapus', 'Remove')} ${cosmeticName(id, t)}`} onClick={() => set({ items: form.items.filter((x) => x !== id) })}><span className="item-art"><ItemArt id={id} /></span><Icon name="x" size={13} /></button>)}</div>}

@@ -36,7 +36,7 @@ Catatan: proyek Supabase gratis dijeda otomatis kalau lama tidak dipakai. Aktifk
 
 ### Memakai proyek Supabase lain
 
-Buat proyek baru, buka **SQL Editor**, jalankan semua file di `supabase/migrations/` berurutan (`0001` sampai `0007`), lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di Vercel.
+Buat proyek baru, buka **SQL Editor**, jalankan semua file di `supabase/migrations/` berurutan (`0001` sampai `0009`; di `0009` ganti alamat proyeknya), pasang fungsi `supabase/functions/push` dengan *Verify JWT* dimatikan, lalu isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di Vercel.
 
 Kunci *publishable/anon* memang aman berada di browser; aksesnya dibatasi Row Level Security. **Jangan** pernah memasukkan kunci `service_role`/`secret` ke aplikasi atau GitHub.
 
@@ -100,6 +100,12 @@ Nama tahap ada di `STAGES` pada `src/lib/data.ts`; posisi kartu disimpan di kolo
 - Kotak masuk berisi pengumuman dan hadiah. Kirim dari **Saya → Admin → Pesan & hadiah**. Hanya pemilik yang bisa mengirim hadiah, ditambah admin yang diizinkan pemilik di Admin & centang.
 - Paket Tahun Baru 2027 ada di panel yang sama. Tekan paketnya lalu **Kirim**; kalau dikirim sebelum 1 Januari, hadiahnya muncul otomatis jam 00.00.
 - Starter pack hiragana & katakana ada di halaman Belajar.
+
+## Notifikasi HP, tutorial, dan pembaruan
+
+- Pesan kotak masuk juga dikirim sebagai notifikasi HP ke pengguna yang mengaktifkannya (tutorial, Kotak masuk, atau Pengaturan). Cron memeriksa tiap menit.
+- Tutorial muncul sekali per akun dan bisa diulang dari Saya → Lainnya.
+- Kalau ada versi baru, aplikasi menampilkan popup "Perbarui sekarang".
 
 ## Hal yang perlu diketahui
 

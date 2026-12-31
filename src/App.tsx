@@ -12,6 +12,10 @@ import { bgUrl } from './lib/art'
 import { useCounts, useCountsPoll } from './lib/social'
 import { CATALOG } from './lib/catalog'
 import { PokiMark } from './components/Logo'
+import Tutorial from './components/Tutorial'
+import { NewsPopup, UpdatePopup } from './components/Popups'
+import { onOpenTutorial } from './lib/tour'
+import { syncPush } from './lib/push'
 
 const Landing = lazy(() => import('./pages/Landing'))
 const Auth = lazy(() => import('./pages/Auth'))
@@ -24,6 +28,7 @@ const Battle = lazy(() => import('./pages/Battle'))
 const Social = lazy(() => import('./pages/Social'))
 const Quests = lazy(() => import('./pages/Quests'))
 const Me = lazy(() => import('./pages/Me'))
+const Collection = lazy(() => import('./pages/Collection'))
 const Stats = lazy(() => import('./pages/Stats'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const About = lazy(() => import('./pages/About'))
@@ -62,6 +67,9 @@ function Root() {
   const userId = session?.user.id ?? null
   const { settings } = useSettings()
   useCountsPoll(userId)
+  const [replay, setReplay] = useState(false)
+  useEffect(() => onOpenTutorial(() => setReplay(true)), [])
+  useEffect(() => { if (userId) syncPush() }, [userId])
   const counts = useCounts()
   const scene = profile?.background && CATALOG[profile.background] ? profile.background : 'bg_grid'
 
@@ -144,7 +152,7 @@ function Root() {
     page = {
       '': <Home />, login: <Home />, learn: <Learn />, study: <Study scope={arg || 'due'} />, decks: <Decks deckId={arg} />,
       practice: <Practice mode={arg} />, battle: <Battle id={arg} />, friends: <Social tab="friends" />, ranks: <Social tab="ranks" />,
-      quests: <Quests />, me: <Me />, stats: <Stats />, admin: <Admin arg={arg} />,
+      quests: <Quests />, me: <Me />, collection: <Collection />, stats: <Stats />, admin: <Admin arg={arg} />,
       u: <Profile_ who={arg} />, chat: <Chat room={arg} />, inbox: <Inbox />, event: <EventPage mail={arg} />, kana: <Kana lesson={arg} />,
     }[head] ?? <Home />
   }
@@ -162,6 +170,10 @@ function Root() {
         </nav>
       )}
       {session && !(head === 'battle' && arg) && <Invites />}
+      <UpdatePopup />
+      {session && !bare && head !== 'battle' && profile && (profile.tutorial_done === false || replay
+        ? <Tutorial onClose={() => { setReplay(false); setProfile((p) => (p ? { ...p, tutorial_done: true } : p)) }} />
+        : <NewsPopup />)}
       <div className={session && !bare ? 'with-nav' : ''} key={head}>
         <Suspense fallback={<Loading />}>{page}</Suspense>
       </div>

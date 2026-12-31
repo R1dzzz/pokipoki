@@ -6,9 +6,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'icon-192.png'],
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['**/pdf*', '**/*latin-ext*', 'art/**'],
+      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['**/pdf*', '**/*latin-ext*', 'art/**'],
         // collection art is fetched when first seen, then kept for offline use
         runtimeCaching: [
           { urlPattern: ({ url }) => url.pathname.startsWith('/art/') || url.pathname.includes('/storage/v1/object/public/avatars/'), handler: 'CacheFirst', options: { cacheName: 'art', expiration: { maxEntries: 260 } } },

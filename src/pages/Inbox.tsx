@@ -9,6 +9,7 @@ import Icon from '../components/Icon'
 import Sheet from '../components/Sheet'
 import Rewards from '../components/Rewards'
 import { itemUrl } from '../lib/art'
+import PushToggle from '../components/PushToggle'
 
 const ART = { news: '1f4e2', gift: '1f381', event: '1f38d' }
 
@@ -32,6 +33,7 @@ export default function Inbox() {
   }
   return (
     <Page title={t('Kotak masuk', 'Inbox')} back="/">
+      <PushToggle onlyOff />
       {mail.error ? <ErrorBox error={mail.error} retry={mail.reload} /> : !mail.data ? <Loading /> : mail.data.length === 0 ? <Empty icon="envelope-duotone" title={t('Belum ada pesan', 'Nothing here yet')}>{t('Kabar fitur baru dan hadiah muncul di sini.', 'Updates and gifts show up here.')}</Empty> :
         <ul className="list">{mail.data.map((m) => (
           <li key={m.id}><button className={`card row wide mail ${m.seen ? '' : 'unseen'}`} onClick={() => show(m)}>

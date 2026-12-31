@@ -214,3 +214,9 @@ textarea { resize:vertical }
 @media (prefers-reduced-motion:reduce) { .confetti { display:none } .gift-box, .rewards li { animation:none } }
 [data-motion=off] .confetti, [data-motion=reduced] .confetti { display:none }
 :is([data-surface=glass], [data-surface=liquid]) :is(.room-head, .composer) { background:color-mix(in srgb, var(--bg) 55%, transparent); border-radius:22px; padding-left:.45rem; padding-right:.45rem; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px) }
+
+/* tutorial, menus */
+.links.two { grid-template-columns:1fr 1fr } .links button { position:relative } .links button > .dot { position:absolute; top:10px; right:10px }
+.menu-row { justify-content:flex-start; gap:.7rem; width:100% }
+.tour { display:flex; flex-direction:column; align-items:center; gap:.6rem; text-align:center; min-height:230px; justify-content:center; animation:pop-in 260ms var(--ease-out) }
+.tour-dots { display:flex; justify-content:center; gap:.35rem } .tour-dots i { width:8px; height:8px; border-radius:999px; background:var(--line) } .tour-dots i.on { width:22px; background:var(--accent) }
