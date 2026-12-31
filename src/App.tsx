@@ -13,6 +13,7 @@ import { useCounts, useCountsPoll } from './lib/social'
 import { CATALOG } from './lib/catalog'
 import { PokiMark } from './components/Logo'
 import Tutorial from './components/Tutorial'
+import NewYear from './components/NewYear'
 import { NewsPopup, UpdatePopup } from './components/Popups'
 import { onOpenTutorial } from './lib/tour'
 import { syncPush } from './lib/push'
@@ -166,14 +167,14 @@ function Root() {
       {session && !bare && (
         <nav className="nav">
           <button className="brand" onClick={() => go('/')}><PokiMark /> PokiPoki</button>
-          {nav.map(([p, icon, active, label]) => <button key={p} className={head === p ? 'on' : ''} onClick={() => go('/' + p)}><span><Icon name={head === p ? active : icon} size={24} />{p === 'me' && counts.mail + counts.chat > 0 && <i className="dot" />}</span><small>{label}</small></button>)}
+          {nav.map(([p, icon, active, label]) => <button key={p} className={head === p ? 'on' : ''} onClick={() => go('/' + p)}><span><Icon name={head === p ? active : icon} size={24} />{p === 'me' && counts.mail + counts.chat + counts.friends > 0 && <i className="dot" />}</span><small>{label}</small></button>)}
         </nav>
       )}
       {session && !(head === 'battle' && arg) && <Invites />}
       <UpdatePopup />
       {session && !bare && head !== 'battle' && profile && (profile.tutorial_done === false || replay
         ? <Tutorial onClose={() => { setReplay(false); setProfile((p) => (p ? { ...p, tutorial_done: true } : p)) }} />
-        : <NewsPopup />)}
+        : <NewYear><NewsPopup /></NewYear>)}
       <div className={session && !bare ? 'with-nav' : ''} key={head}>
         <Suspense fallback={<Loading />}>{page}</Suspense>
       </div>

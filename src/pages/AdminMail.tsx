@@ -9,6 +9,7 @@ import { Loading, ErrorBox, Tabs, useAsync, errorText } from '../components/ui'
 import Icon from '../components/Icon'
 import Avatar from '../components/Avatar'
 import { ItemArt } from '../components/Rewards'
+import { Celebration } from '../components/NewYear'
 
 export const NEW_YEAR_ITEMS = ['ev_hitsuji', 'ev_fr_shogatsu', 'ev_ac_kadomatsu', 'ev_tl_2027', 'ev_bg_2027']
 type Sent = { id: number; kind: string; title: string; diamonds: number; items: string[]; recipients: string | null; claimed: number; starts_at: string; expires_at: string | null; revoked: boolean }
@@ -31,6 +32,7 @@ export default function AdminMail({ giftTo }: { giftTo?: string }) {
   const [q, setQ] = useState(''), [found, setFound] = useState<UserCard[]>([])
   const [kind, setKind] = useState<Item['kind']>('avatar'), [picking, setPicking] = useState(false)
   const [msg, setMsg] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
+  const [history, setHistory] = useState(false), [preview, setPreview] = useState(false)
   const sent = useAsync(() => rpc<Sent[]>('sent_mail'))
   const set = (p: Partial<ReturnType<typeof EMPTY>>) => { setForm((f) => ({ ...f, ...p })); setMsg('') }
   const add = (p: Person) => { setPeople((l) => (l.some((x) => x.id === p.id) ? l : [...l, { id: p.id, display_name: p.display_name }])); setQ(''); setFound([]) }
@@ -78,10 +80,17 @@ export default function AdminMail({ giftTo }: { giftTo?: string }) {
     try { await rpc('revoke_mail', { p_id: id }); sent.reload() } catch (e) { setError(errorText(e)) }
   }
 
+  const erase = async (id: number) => {
+    if (!confirm(t('Hapus permanen dari riwayat? Pesan ini juga hilang dari kotak masuk semua orang. Hadiah yang sudah diklaim tetap milik mereka.', 'Delete permanently? It also disappears from every inbox. Claimed gifts stay claimed.'))) return
+    try { await rpc('delete_mail', { p_id: id }); sent.reload(); refreshCounts() } catch (e) { setError(errorText(e)) }
+  }
+
   return (
     <>
       <div className="presets">
         {canGift && <button type="button" className="preset" onClick={newYear}><img src={eventUrl} alt="" /><b>{t('Paket Tahun Baru 2027', 'New Year 2027 pack')}</b></button>}
+        <button type="button" className="btn small" onClick={() => setPreview(true)}><Icon name="gift" size={17} /> {t('Lihat popup Tahun Baru', 'Preview the New Year popup')}</button>
+        {preview && <Celebration text="" onClose={() => setPreview(false)} onClaim={() => setPreview(false)} />}
         <button type="button" className="btn small" onClick={news}><Icon name="megaphone" size={17} /> {t('Isi kabar fitur baru', 'Fill in the update note')}</button>
       </div>
       <form className="card stack" onSubmit={submit}>
@@ -118,7 +127,8 @@ export default function AdminMail({ giftTo }: { giftTo?: string }) {
         {msg && <div className="notice" role="status">{msg}</div>}
         <button className="btn primary big" disabled={busy}><Icon name="paper-plane-right-fill" /> {t('Kirim', 'Send')}</button>
       </form>
-      <h3>{t('Sudah dikirim', 'Sent')}</h3>
+      <button type="button" className="btn history-toggle" aria-expanded={history} onClick={() => setHistory(!history)}><Icon name="envelope-duotone" size={20} /> {t('Riwayat terkirim', 'Sent history')}{sent.data ? ` (${sent.data.length})` : ''}<span className="grow" />{history ? t('Tutup', 'Hide') : t('Buka', 'Show')}</button>
+      {history && <div className="history">
       {sent.error ? <ErrorBox error={sent.error} retry={sent.reload} /> : !sent.data ? <Loading /> : sent.data.length === 0 ? <p className="muted small-text">{t('Belum ada.', 'Nothing yet.')}</p> :
         sent.data.map((s) => (
           <div className="card stack tight" key={s.id}>
@@ -126,7 +136,9 @@ export default function AdminMail({ giftTo }: { giftTo?: string }) {
             <small className="muted">{s.recipients ? `${t('Untuk', 'To')}: ${s.recipients}` : t('Untuk semua', 'To everyone')}{s.diamonds ? ` · ${s.diamonds} diamond` : ''}{s.items.length ? ` · ${s.items.length} ${t('barang', 'items')}` : ''}{s.diamonds || s.items.length ? ` · ${s.claimed} ${t('klaim', 'claimed')}` : ''}</small>
             <small className="muted">{new Date(s.starts_at) > new Date() ? t('Dijadwalkan ', 'Scheduled ') : ''}{new Date(s.starts_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}</small>
             {s.revoked ? <span className="badge">{t('Ditarik', 'Withdrawn')}</span> : <button type="button" className="btn small danger" onClick={() => revoke(s.id)}>{t('Tarik kembali', 'Withdraw')}</button>}
+            <button type="button" className="btn small" onClick={() => erase(s.id)}><Icon name="trash" size={16} /> {t('Hapus', 'Delete')}</button>
           </div>))}
+      </div>}
     </>
   )
 }

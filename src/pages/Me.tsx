@@ -37,6 +37,7 @@ export default function Me() {
     if (error) return setError(error.message)
     setName(null); refreshProfile()
   }
+  const news: Record<string, number> = { friends: counts.friends, chat: counts.chat, inbox: counts.mail }
   const groups: Record<Menu, { title: string; items: [string, IconName, string][] }> = {
     social: { title: t('Teman & chat', 'Friends & chat'), items: [['friends', 'users-three-duotone', t('Teman', 'Friends')], ['chat', 'chats-circle-duotone', 'Chat'], ['inbox', 'envelope-duotone', t('Kotak masuk', 'Inbox')]] },
     progress: { title: t('Progres', 'Progress'), items: [['quests', 'trophy-duotone', 'Quest'], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics')]] },
@@ -59,14 +60,14 @@ export default function Me() {
       <div className="stats3 card"><div><b>{levelOf(profile.xp)}</b><small>Level</small></div><div><b>{profile.best_streak}</b><small>{t('Streak terbaik', 'Best streak')}</small></div><div><b><League rating={profile.rating} /></b><small>Liga</small></div></div>
       <div className="links two">
         <button onClick={() => go('/collection')}><Icon name="mask-happy-duotone" size={28} /><small>{t('Koleksi', 'Collection')}</small></button>
-        <button onClick={() => setMenu('social')}><Icon name="chats-circle-duotone" size={28} /><small>{t('Teman & chat', 'Friends & chat')}</small>{counts.mail + counts.chat + counts.friends > 0 && <i className="dot" />}</button>
+        <button onClick={() => setMenu('social')}><Icon name="chats-circle-duotone" size={28} /><small>{t('Teman & chat', 'Friends & chat')}</small>{counts.mail + counts.chat + counts.friends > 0 && <i className="count">{counts.mail + counts.chat + counts.friends}</i>}</button>
         <button onClick={() => setMenu('progress')}><Icon name="chart-bar-duotone" size={28} /><small>{t('Progres', 'Progress')}</small></button>
         <button onClick={() => setMenu('more')}><Icon name="dots-three-vertical" size={28} /><small>{t('Lainnya', 'More')}</small></button>
       </div>
 
       {menu && <Sheet label={menu} onClose={() => setMenu(null)}>
         <h2>{groups[menu].title}</h2>
-        {groups[menu].items.map(([p, icon, label]) => <button key={p} className="btn menu-row" onClick={() => { setMenu(null); if (p === 'tour') openTutorial(); else go('/' + p) }}><Icon name={icon} size={22} /> {label}</button>)}
+        {groups[menu].items.map(([p, icon, label]) => <button key={p} className="btn menu-row" onClick={() => { setMenu(null); if (p === 'tour') openTutorial(); else go('/' + p) }}><Icon name={icon} size={22} /> {label}{news[p] > 0 && <i className="count">{news[p]}</i>}</button>)}
         {menu === 'more' && <button className="btn menu-row danger" onClick={() => supabase.auth.signOut().then(() => go('/'))}><Icon name="sign-out" size={22} /> {t('Keluar akun', 'Sign out')}</button>}
       </Sheet>}
     </Page>

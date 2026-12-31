@@ -220,3 +220,25 @@ textarea { resize:vertical }
 .menu-row { justify-content:flex-start; gap:.7rem; width:100% }
 .tour { display:flex; flex-direction:column; align-items:center; gap:.6rem; text-align:center; min-height:230px; justify-content:center; animation:pop-in 260ms var(--ease-out) }
 .tour-dots { display:flex; justify-content:center; gap:.35rem } .tour-dots i { width:8px; height:8px; border-radius:999px; background:var(--line) } .tour-dots i.on { width:22px; background:var(--accent) }
+
+/* badges, chat replies, sent history */
+.menu-row .count { margin-left:auto } .links button > .count { position:absolute; top:8px; right:8px }
+.history-toggle { width:100%; justify-content:flex-start; gap:.6rem }
+.history { display:flex; flex-direction:column; gap:.6rem; max-height:55dvh; overflow-y:auto; overscroll-behavior:contain } .history > .card { flex:none }
+.bubble { touch-action:pan-y; transition:transform 180ms var(--ease-out) }
+.reply-quote { display:flex; flex-direction:column; min-width:0; border-left:3px solid currentColor; border-radius:8px; background:color-mix(in srgb, currentColor 10%, transparent); padding:.25rem .5rem; font-size:.78rem; text-align:left }
+.reply-quote em { font-style:normal; opacity:.8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.bubble .reply-quote em { max-width:56vw }
+.replying { display:flex; align-items:center; gap:.5rem } .replying .reply-quote { flex:1 }
+.msg.flashing .bubble { animation:msg-flash 1.2s ease } @keyframes msg-flash { 30% { filter:brightness(1.45); transform:scale(1.04) } }
+/* New Year greeting */
+.newyear { position:fixed; inset:0; width:100%; height:100dvh; max-width:none; max-height:none; margin:0; border:0; padding:0; overflow-y:auto; color:#fff; background:radial-gradient(120% 80% at 50% 0%, #2b1b5e, #100a2b 55%, #05030f) }
+.newyear .fireworks { position:fixed; inset:0; width:100%; height:100%; pointer-events:none }
+.ny-body { position:relative; min-height:100%; max-width:420px; margin:0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.6rem; text-align:center; padding:1.2rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom)) }
+.ny-body > * { animation:pop-in 420ms var(--ease-out) both } .ny-body > :nth-child(2) { animation-delay:90ms } .ny-body > :nth-child(3) { animation-delay:180ms } .ny-body > :nth-child(n+4) { animation-delay:280ms }
+.ny-jp { font-weight:700; letter-spacing:.08em; color:#ffd166 }
+.ny-sheep { filter:drop-shadow(0 12px 22px #ffd16666) }
+.ny-body h2 { font-size:1.5rem; line-height:1.15; text-shadow:0 3px 14px #000a } .ny-body h2 span { display:block; font-size:4rem; font-weight:800; color:#ffd166; text-shadow:0 0 26px #ff9f5aaa }
+.ny-art { width:100%; height:auto; max-height:26dvh; object-fit:cover; border-radius:20px; box-shadow:0 14px 34px #0008 }
+.ny-text { text-shadow:0 2px 8px #000 }
+.ny-body .btn { width:100% } .newyear .ny-later { background:#ffffff1c; border-color:#ffffff33; color:#fff }

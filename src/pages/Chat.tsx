@@ -8,9 +8,10 @@ import { Page, Loading, ErrorBox, Empty, useAsync, errorText } from '../componen
 import Avatar from '../components/Avatar'
 import Icon from '../components/Icon'
 import Sheet from '../components/Sheet'
+import PushToggle from '../components/PushToggle'
 import { Name } from '../components/Name'
 
-type Msg = { id: number; sender: string; display_name: string; avatar: string; frame: string | null; accessory: string | null; photo: string | null; verified: boolean; body: string; deleted: boolean; created_at: string; mine: boolean }
+type Msg = { id: number; sender: string; display_name: string; avatar: string; frame: string | null; accessory: string | null; photo: string | null; verified: boolean; body: string; deleted: boolean; created_at: string; mine: boolean; reply_to?: number | null; reply_name?: string | null; reply_body?: string | null }
 type Thread = { peer: string; display_name: string; avatar: string; frame: string | null; accessory: string | null; photo: string | null; verified: boolean; body: string; created_at: string; unread: number }
 
 export default function Chat({ room }: { room: string }) {
@@ -45,6 +46,7 @@ function Threads() {
         <span className="grow thread"><b>{t('Obrolan global', 'Global chat')}</b><small className="muted">{t('Ngobrol dengan semua pengguna', 'Talk with everyone')}</small></span>
         <Icon name="arrow-right" />
       </button>
+      <PushToggle onlyOff />
       <h3>{t('Pesan pribadi', 'Direct messages')}</h3>
       {error && <ErrorBox error={error} retry={load} />}
       {!list ? <Loading /> : list.length === 0 ? <Empty icon="chat-circle-dots-duotone" title={t('Belum ada pesan', 'No messages yet')}>{t('Buka profil seseorang lalu tekan Chat.', 'Open someone’s profile and tap Chat.')}</Empty> :
@@ -65,6 +67,36 @@ function Room({ peer }: { peer: string | null }) {
   const [list, setList] = useState<Msg[]>()
   const [text, setText] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), [note, setNote] = useState('')
   const [pick, setPick] = useState<Msg | null>(null)
+  const [reply, setReply] = useState<Msg | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const swipe = useRef<{ x: number; y: number; el: HTMLElement; msg: Msg; dx: number } | null>(null)
+  const swiped = useRef(false)
+  const answer = (m: Msg) => { setPick(null); setReply(m); input.current?.focus() }
+  // swipe a bubble to the right to reply, as in other messengers
+  const drag = {
+    down: (e: React.PointerEvent<HTMLElement>, msg: Msg) => { swiped.current = false; if (!msg.deleted) swipe.current = { x: e.clientX, y: e.clientY, el: e.currentTarget, msg, dx: 0 } },
+    move: (e: React.PointerEvent) => {
+      const s = swipe.current
+      if (!s) return
+      const dx = e.clientX - s.x
+      if (Math.abs(e.clientY - s.y) > 30 && s.dx < 12) { swipe.current = null; s.el.style.transform = ''; return }
+      s.dx = Math.max(0, Math.min(80, dx)); s.el.style.transform = `translateX(${s.dx}px)`
+      if (s.dx > 10) swiped.current = true
+    },
+    end: () => {
+      const s = swipe.current
+      swipe.current = null
+      if (!s) return
+      s.el.style.transform = ''
+      if (s.dx >= 55) answer(s.msg)
+    },
+  }
+  const jump = (id: number) => {
+    const el = document.getElementById('msg-' + id)
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.classList.remove('flashing'); void el.offsetWidth; el.classList.add('flashing')
+  }
   const end = useRef<HTMLDivElement>(null)
   const last = useRef(0)
 
@@ -89,7 +121,7 @@ function Room({ peer }: { peer: string | null }) {
     e.preventDefault()
     if (!text.trim() || busy) return
     setBusy(true); setError('')
-    try { await rpc('send_message', { p_to: peer, p_body: text }); setText(''); load() } catch (e) { setError(socialError(errorText(e), t)) }
+    try { await rpc('send_message', { p_to: peer, p_body: text, ...(reply && { p_reply: reply.id }) }); setText(''); setReply(null); load() } catch (e) { setError(socialError(errorText(e), t)) }
     setBusy(false)
   }
   const act = async (fn: () => Promise<unknown>, done: string) => {
@@ -107,10 +139,12 @@ function Room({ peer }: { peer: string | null }) {
       {other.error && <ErrorBox error={socialError(other.error, t)} />}
       <ul className="msgs">
         {!list ? <Loading /> : list.length === 0 ? <Empty icon="chat-circle-dots-duotone" title={t('Belum ada pesan', 'No messages yet')}>{t('Mulai obrolannya.', 'Say hello.')}</Empty> : list.map((m, i) => (
-          <li key={m.id} className={`msg ${m.mine ? 'mine' : ''}`}>
+          <li key={m.id} id={`msg-${m.id}`} className={`msg ${m.mine ? 'mine' : ''}`}>
             {!m.mine && !peer && <button className="bare msg-face" aria-label={m.display_name} onClick={() => go('/u/' + m.sender)} style={{ visibility: list[i - 1]?.sender === m.sender ? 'hidden' : 'visible' }}><Avatar id={m.avatar} frame={m.frame} accessory={m.accessory} photo={m.photo} size={34} /></button>}
-            <button className={`bubble ${m.deleted ? 'gone' : ''}`} disabled={m.deleted} onClick={() => setPick(m)}>
+            <button className={`bubble ${m.deleted ? 'gone' : ''}`} disabled={m.deleted} onClick={() => { if (!swiped.current) setPick(m) }}
+              onPointerDown={(e) => drag.down(e, m)} onPointerMove={drag.move} onPointerUp={drag.end} onPointerCancel={drag.end}>
               {!m.mine && !peer && list[i - 1]?.sender !== m.sender && <b><Name verified={m.verified}>{m.display_name}</Name></b>}
+              {m.reply_to && <span className="reply-quote" onClick={(e) => { e.stopPropagation(); jump(m.reply_to!) }}><strong>{m.reply_name}</strong><em>{m.reply_body || t('Pesan dihapus', 'Message deleted')}</em></span>}
               <span>{m.deleted ? t('Pesan dihapus', 'Message deleted') : m.body}</span>
               <time>{clock(m.created_at)}</time>
             </button>
@@ -120,11 +154,13 @@ function Room({ peer }: { peer: string | null }) {
       <form className="composer" onSubmit={send}>
         {error && <ErrorBox error={error} />}
         {note && <div className="notice" role="status">{note}</div>}
-        <div className="row"><input className="grow" value={text} onChange={(e) => { setText(e.target.value); setNote('') }} maxLength={500} placeholder={t('Tulis pesan…', 'Write a message…')} aria-label={t('Pesan', 'Message')} />
+        {reply && <div className="replying"><span className="reply-quote"><strong>{reply.mine ? t('Balas pesanmu', 'Replying to yourself') : reply.display_name}</strong><em>{reply.body}</em></span><button type="button" className="icon-btn" aria-label={t('Batal balas', 'Cancel reply')} onClick={() => setReply(null)}><Icon name="x" size={16} /></button></div>}
+        <div className="row"><input ref={input} className="grow" value={text} onChange={(e) => { setText(e.target.value); setNote('') }} maxLength={500} placeholder={t('Tulis pesan…', 'Write a message…')} aria-label={t('Pesan', 'Message')} />
           <button className="btn primary send" disabled={busy || !text.trim()} aria-label={t('Kirim', 'Send')}><Icon name="paper-plane-right-fill" /></button></div>
       </form>
       {pick && <Sheet label={t('Pilihan pesan', 'Message options')} onClose={() => setPick(null)}>
         <p className="quote">{pick.body}</p>
+        <button className="btn" onClick={() => answer(pick)}><Icon name="arrow-left" /> {t('Balas', 'Reply')}</button>
         <button className="btn" onClick={() => { navigator.clipboard?.writeText(pick.body); setPick(null) }}><Icon name="copy" /> {t('Salin', 'Copy')}</button>
         {!pick.mine && <button className="btn" onClick={() => go('/u/' + pick.sender)}><Icon name="user-circle-duotone" /> {t('Lihat profil', 'View profile')}</button>}
         {(pick.mine || (!peer && profile?.role === 'admin')) && <button className="btn danger" onClick={() => act(() => rpc('delete_message', { p_id: pick.id }), t('Pesan dihapus', 'Message deleted'))}><Icon name="trash" /> {t('Hapus pesan', 'Delete message')}</button>}

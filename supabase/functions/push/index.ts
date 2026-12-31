@@ -10,6 +10,38 @@ async function secrets() {
   return Object.fromEntries(data.map((r) => [r.k, r.v])) as Record<string, string>
 }
 
+type Sub = { endpoint: string; p256dh: string; auth: string }
+
+/** Send one payload to many phones, forgetting subscriptions the push service says are gone. */
+async function deliver(subs: Sub[], payload: string, urgent = false) {
+  let sent = 0, failed = 0
+  for (let i = 0; i < subs.length; i += 50) {
+    await Promise.all(subs.slice(i, i + 50).map(async (x) => {
+      try {
+        await webpush.sendNotification({ endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth } }, payload, { TTL: 86400, urgency: urgent ? 'high' : 'normal' })
+        sent++
+      } catch (e) {
+        failed++
+        const code = (e as { statusCode?: number }).statusCode
+        if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('endpoint', x.endpoint)
+      }
+    }))
+  }
+  return { sent, failed }
+}
+
+/** A private chat message, shown like a messenger notification. */
+async function chat(id: number) {
+  const { data: m } = await db.from('messages').select('sender,recipient,body,deleted').eq('id', id).single()
+  if (!m?.recipient || m.deleted) return Response.json({ sent: 0 })
+  const [from, subs] = await Promise.all([
+    db.from('profiles').select('display_name').eq('id', m.sender).single(),
+    db.from('push_subscriptions').select('endpoint,p256dh,auth').eq('user_id', m.recipient),
+  ])
+  const payload = JSON.stringify({ title: from.data?.display_name ?? 'PokiPoki', body: m.body.slice(0, 180), url: `/#/chat/${m.sender}`, tag: `chat-${m.sender}`, chat: true })
+  return Response.json(await deliver(subs.data ?? [], payload, true))
+}
+
 Deno.serve(async (req) => {
   let s = await secrets()
   if (!s.cron_key || req.headers.get('x-cron-key') !== s.cron_key) return new Response('forbidden', { status: 403 })
@@ -19,6 +51,8 @@ Deno.serve(async (req) => {
     s = await secrets()
   }
   webpush.setVapidDetails('https://pokipoki-learn.vercel.app', s.vapid_public, s.vapid_private)
+  const input = await req.json().catch(() => ({}))
+  if (input.message_id) return chat(Number(input.message_id))
 
   const now = new Date().toISOString()
   const due = await db.from('mail').update({ pushed_at: now }).is('pushed_at', null).eq('revoked', false).lte('starts_at', now)
@@ -34,18 +68,8 @@ Deno.serve(async (req) => {
     const subs = (await q).data ?? []
     const gift = m.diamonds > 0 || m.items.length > 0
     const payload = JSON.stringify({ title: m.title, body: (m.body || (gift ? 'Ada hadiah buat kamu. Buka kotak masuk.' : '')).slice(0, 180), url: m.kind === 'event' ? `/#/event/${m.id}` : '/#/inbox', tag: `mail-${m.id}` })
-    for (let i = 0; i < subs.length; i += 50) {
-      await Promise.all(subs.slice(i, i + 50).map(async (x) => {
-        try {
-          await webpush.sendNotification({ endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth } }, payload, { TTL: 86400 })
-          sent++
-        } catch (e) {
-          failed++
-          const code = (e as { statusCode?: number }).statusCode
-          if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('endpoint', x.endpoint)
-        }
-      }))
-    }
+    const r = await deliver(subs, payload)
+    sent += r.sent; failed += r.failed
   }
   return Response.json({ mails: due.data.length, sent, failed })
 })

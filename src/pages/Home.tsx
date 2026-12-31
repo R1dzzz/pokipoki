@@ -63,7 +63,7 @@ export default function Home() {
       </div>
       {more && <Sheet label={t('Menu lainnya', 'More')} onClose={() => setMore(false)}>
         <h2>{t('Menu lainnya', 'More')}</h2>
-        {([['decks', 'cards-duotone', t('Deck: buat & impor', 'Decks: create & import')], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['friends', 'users-three-duotone', t('Teman', 'Friends')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics')]] as [string, IconName, string][]).map(([p, i, label]) => <button key={p} className="btn menu-row" onClick={() => go('/' + p)}><Icon name={i} size={22} /> {label}</button>)}
+        {([['decks', 'cards-duotone', t('Deck: buat & impor', 'Decks: create & import')], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['friends', 'users-three-duotone', t('Teman', 'Friends')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics')]] as [string, IconName, string][]).map(([p, i, label]) => <button key={p} className="btn menu-row" onClick={() => go('/' + p)}><Icon name={i} size={22} /> {label}{p === 'friends' && counts.friends > 0 && <i className="count">{counts.friends}</i>}</button>)}
       </Sheet>}
     </Page>
   )
@@ -82,7 +82,7 @@ function EventBanner() {
       const m = list.find((x) => x.kind === 'event' && !x.claimed) ?? null
       if (!live) return
       setMail(m)
-      if (m && !readJSON<number[]>('pp_event_seen', []).includes(m.id)) setPopup(true)
+      if (m && !m.items.includes('ev_hitsuji') && !readJSON<number[]>('pp_event_seen', []).includes(m.id)) setPopup(true)
     }).catch(() => {})
     return () => { live = false }
   }, [counts.mail])

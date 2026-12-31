@@ -34,6 +34,7 @@ export function socialError(message: string, t: (a: string, b: string) => string
     ['too_fast', t('Terlalu cepat. Tunggu sebentar.', 'Too fast. Wait a moment.')],
     ['muted', t('Kamu sedang dibisukan oleh admin.', 'An admin has muted you.')],
     ['blocked', t('Pesan tidak bisa dikirim ke pengguna ini.', 'You cannot message this user.')],
+    ['bad_reply', t('Pesan yang dibalas sudah tidak ada.', 'The message you replied to is gone.')],
     ['bad_message', t('Pesan harus 1–500 huruf.', 'Messages must be 1–500 characters.')],
     ['user_not_found', t('Pengguna tidak ditemukan.', 'User not found.')],
     ['already_claimed', t('Hadiah ini sudah diklaim.', 'Already claimed.')],
