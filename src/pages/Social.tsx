@@ -7,6 +7,7 @@ import { levelOf } from '../lib/types'
 import { Page, Tabs, Empty, Loading, ErrorBox, useAsync, errorText } from '../components/ui'
 import Avatar from '../components/Avatar'
 import UserRow from '../components/UserRow'
+import Nameplate from '../components/Nameplate'
 import { refreshCounts, type UserCard } from '../lib/social'
 import { battleError } from './Battle'
 import { cosmeticName, itemUrl } from '../lib/art'
@@ -25,7 +26,7 @@ function Friends() {
   const friends = useAsync(() => rpc<Friend[]>('list_friends'))
   const [q, setQ] = useState(''), [found, setFound] = useState<UserCard[] | null>(null), [searching, setSearching] = useState(false)
   const [copied, setCopied] = useState(false), [error, setError] = useState('')
-  const badges = useBadges(friends.data?.map((f) => f.user_id) ?? [])
+  const badges = useBadges([...(friends.data?.map((f) => f.user_id) ?? []), ...(found?.map((u) => u.id) ?? [])])
   const act = async (fn: () => Promise<unknown>) => { setError(''); try { await fn(); friends.reload(); refreshCounts() } catch (e) { setError(battleError(errorText(e), t)) } }
 
   // search as the person types, after a short pause
@@ -46,7 +47,7 @@ function Friends() {
       {error && <ErrorBox error={error} />}
       {q.trim().length >= 2 ? (
         searching && !found ? <Loading /> : !found?.length ? <Empty icon="magnifying-glass-duotone" title={t('Tidak ditemukan', 'No one found')}>{t('Periksa lagi nama atau UID-nya.', 'Check the name or UID.')}</Empty> :
-          <ul className="list">{found.map((u) => <UserRow key={u.id} id={u.id} user={u} sub={<>UID {u.uid} · Lv {levelOf(u.xp)}</>} />)}</ul>
+          <ul className="list">{found.map((u) => <UserRow key={u.id} id={u.id} user={{ ...u, nameplate: badges[u.id]?.nameplate }} sub={<>UID {u.uid} · Lv {levelOf(u.xp)}</>} />)}</ul>
       ) : friends.error ? <ErrorBox error={friends.error} retry={friends.reload} /> : !friends.data ? <Loading /> : friends.data.length === 0 ? <Empty icon="users-three-duotone" title={t('Belum ada teman', 'No friends yet')}>{t('Cari nama atau bagikan UID-mu.', 'Search a name or share your UID.')}</Empty> :
         <ul className="list">{friends.data.map((f) => (
           <UserRow key={f.id} id={f.user_id} user={{ ...f, ...badges[f.user_id] }} sub={f.status === 'pending' ? (f.incoming ? t('ingin berteman', 'wants to be friends') : t('menunggu persetujuan', 'pending')) : <>Lv {levelOf(f.xp)} · <League rating={f.rating} /></>}>
@@ -75,7 +76,7 @@ function Ranks() {
           <li key={r.user_id} className={`card row tappable ${r.is_me ? 'me' : ''}`} onClick={() => go('/u/' + r.user_id)}>
             <b className="rank">{r.rank <= 3 ? <img src={itemUrl(['1f947', '1f948', '1f949'][r.rank - 1])} width={30} height={30} alt={String(r.rank)} /> : r.rank}</b>
             <Avatar id={r.avatar} frame={r.frame} accessory={r.accessory} photo={badges[r.user_id]?.photo} size={46} />
-            <div className="grow"><b><Name verified={badges[r.user_id]?.verified}>{r.display_name}</Name></b>{r.title && <><br /><small className="muted">{cosmeticName(r.title, t)}</small></>}</div>
+            <div className="grow"><b><Nameplate id={badges[r.user_id]?.nameplate}><Name verified={badges[r.user_id]?.verified}>{r.display_name}</Name></Nameplate></b>{r.title && <small className="muted block">{cosmeticName(r.title, t)}</small>}</div>
             <b>{r.score}</b>{scope !== 'rating' && <Gem />}
           </li>))}</ol>}
     </Page>

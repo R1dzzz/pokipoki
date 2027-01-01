@@ -4,7 +4,7 @@ import { itemUrl, GEM } from '../lib/art'
 import { league } from '../lib/types'
 import Icon from './Icon'
 
-export type Badge = { id: string; photo: string | null; verified: boolean }
+export type Badge = { id: string; photo: string | null; verified: boolean; nameplate: string | null }
 
 /** Photo and blue check for a list of players. Missing data just means neither is shown. */
 export function useBadges(ids: (string | undefined)[]) {

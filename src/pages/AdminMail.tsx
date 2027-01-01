@@ -103,7 +103,7 @@ export default function AdminMail({ giftTo }: { giftTo?: string }) {
           <button type="button" className="btn small" aria-expanded={picking} onClick={() => setPicking(!picking)}><Icon name="gift" size={17} /> {picking ? t('Tutup daftar barang', 'Close item list') : t('Lampirkan barang koleksi', 'Attach collection items')}</button>
           {picking && <>
             <select value={kind} onChange={(e) => setKind(e.target.value as Item['kind'])} aria-label={t('Jenis barang', 'Item type')}>
-              <option value="avatar">Avatar</option><option value="frame">{t('Bingkai', 'Frame')}</option><option value="background">{t('Latar', 'Scene')}</option><option value="accessory">{t('Aksesori', 'Extras')}</option><option value="title">{t('Gelar', 'Title')}</option>
+              <option value="avatar">Avatar</option><option value="frame">{t('Bingkai', 'Frame')}</option><option value="background">{t('Latar', 'Scene')}</option><option value="accessory">{t('Aksesori', 'Extras')}</option><option value="title">{t('Gelar', 'Title')}</option><option value="nameplate">{t('Border nama', 'Name border')}</option>
             </select>
             <div className="picker">{Object.keys(CATALOG).filter((id) => CATALOG[id].kind === kind).map((id) => {
               const on = form.items.includes(id)

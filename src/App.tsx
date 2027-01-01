@@ -30,6 +30,7 @@ const Social = lazy(() => import('./pages/Social'))
 const Quests = lazy(() => import('./pages/Quests'))
 const Me = lazy(() => import('./pages/Me'))
 const Collection = lazy(() => import('./pages/Collection'))
+const Checkin = lazy(() => import('./pages/Checkin'))
 const Stats = lazy(() => import('./pages/Stats'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const About = lazy(() => import('./pages/About'))
@@ -153,7 +154,7 @@ function Root() {
     page = {
       '': <Home />, login: <Home />, learn: <Learn />, study: <Study scope={arg || 'due'} />, decks: <Decks deckId={arg} />,
       practice: <Practice mode={arg} />, battle: <Battle id={arg} />, friends: <Social tab="friends" />, ranks: <Social tab="ranks" />,
-      quests: <Quests />, me: <Me />, collection: <Collection />, stats: <Stats />, admin: <Admin arg={arg} />,
+      quests: <Quests />, me: <Me />, collection: <Collection />, checkin: <Checkin />, stats: <Stats />, admin: <Admin arg={arg} />,
       u: <Profile_ who={arg} />, chat: <Chat room={arg} />, inbox: <Inbox />, event: <EventPage mail={arg} />, kana: <Kana lesson={arg} />,
     }[head] ?? <Home />
   }

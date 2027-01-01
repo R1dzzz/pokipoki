@@ -3,7 +3,7 @@ import { rpc } from './supabase'
 
 export type UserCard = { id: string; uid: string; display_name: string; avatar: string; frame: string | null; accessory: string | null; photo: string | null; verified: boolean; xp: number; rating: number }
 export type FullUser = UserCard & {
-  background: string | null; title: string | null; best_streak: number; created_at: string; is_me: boolean; friends: number
+  background: string | null; title: string | null; nameplate: string | null; best_streak: number; created_at: string; is_me: boolean; friends: number
   friendship: { id: number; status: 'pending' | 'accepted'; incoming: boolean } | null; blocked: boolean
 }
 export type Mail = { id: number; kind: 'news' | 'gift' | 'event'; title: string; body: string; diamonds: number; items: string[]; sent_at: string; expires_at: string | null; seen: boolean; claimed: boolean }

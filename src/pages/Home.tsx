@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { rpc } from '../lib/supabase'
 import { useCounts, type Mail } from '../lib/social'
 import Sheet from '../components/Sheet'
+import CheckinCard from '../components/CheckinCard'
 import { readJSON, writeJSON } from '../lib/settings'
 import { go } from '../lib/router'
 import { useT, useSettings } from '../lib/settings'
@@ -34,6 +35,7 @@ export default function Home() {
       <button className="icon-btn" aria-label={t('Kotak masuk', 'Inbox')} onClick={() => go('/inbox')}><Icon name="envelope-simple" size={22} />{counts.mail > 0 && <i className="count">{counts.mail}</i>}</button>
       <button className="icon-btn" aria-label="Chat" onClick={() => go('/chat')}><Icon name="chat-circle-dots" size={22} />{counts.chat > 0 && <i className="count">{counts.chat}</i>}</button></div>}>
       <EventBanner />
+      <CheckinCard />
       {counts.friends > 0 && <button className="notice wide tappable" onClick={() => go('/friends')}><Icon name="user-plus" /> <span className="grow">{counts.friends} {t('permintaan pertemanan baru', 'new friend requests')}</span><Icon name="arrow-right" /></button>}
       {error && <ErrorBox error={error} retry={refresh} />}
       {pendingCount() > 0 && <div className="notice">{pendingCount()} {t('jawaban menunggu sinkron', 'answers waiting to sync')}</div>}
@@ -63,7 +65,7 @@ export default function Home() {
       </div>
       {more && <Sheet label={t('Menu lainnya', 'More')} onClose={() => setMore(false)}>
         <h2>{t('Menu lainnya', 'More')}</h2>
-        {([['decks', 'cards-duotone', t('Deck: buat & impor', 'Decks: create & import')], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['friends', 'users-three-duotone', t('Teman', 'Friends')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics')]] as [string, IconName, string][]).map(([p, i, label]) => <button key={p} className="btn menu-row" onClick={() => go('/' + p)}><Icon name={i} size={22} /> {label}{p === 'friends' && counts.friends > 0 && <i className="count">{counts.friends}</i>}</button>)}
+        {([['checkin', 'calendar-check-duotone', t('Check-in harian', 'Daily check-in')], ['decks', 'cards-duotone', t('Deck: buat & impor', 'Decks: create & import')], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['friends', 'users-three-duotone', t('Teman', 'Friends')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics')]] as [string, IconName, string][]).map(([p, i, label]) => <button key={p} className="btn menu-row" onClick={() => go('/' + p)}><Icon name={i} size={22} /> {label}{p === 'friends' && counts.friends > 0 && <i className="count">{counts.friends}</i>}</button>)}
       </Sheet>}
     </Page>
   )

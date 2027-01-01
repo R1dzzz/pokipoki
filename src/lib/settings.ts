@@ -3,17 +3,19 @@ import { THEMES, textOn } from './themes'
 
 export type Settings = {
   mode: 'dark' | 'light'; palette: string; accent: string; surface: 'solid' | 'glass' | 'liquid'; wallpaper: boolean; textSize: 'sm' | 'md' | 'lg'
-  haptics: boolean; motion: 'full' | 'balanced' | 'reduced' | 'off'; lang: 'id' | 'en'; romaji: boolean; furigana: boolean; newPerDay: number; rate: number
+  haptics: boolean; motion: 'full' | 'balanced' | 'reduced' | 'off'; fx: 'full' | 'lite' | 'off'; lang: 'id' | 'en'; romaji: boolean; furigana: boolean; newPerDay: number; rate: number
 }
 export const DEFAULTS: Settings = {
   mode: 'dark', palette: 'sumi', accent: '', surface: 'solid', wallpaper: false, textSize: 'md',
-  haptics: true, motion: 'balanced', lang: 'id', romaji: false, furigana: true, newPerDay: 10, rate: 0.9,
+  haptics: true, motion: 'balanced', fx: 'full', lang: 'id', romaji: false, furigana: true, newPerDay: 10, rate: 0.9,
 }
 
 export function loadSettings(): Settings {
   const stored = readJSON<Partial<Settings>>('pp_settings', {})
   const s = { ...DEFAULTS, ...stored }
   if (!stored.palette && stored.accent === '#c6f24e') s.accent = '' // old default: let the theme decide
+  // phones with little memory or few cores start with the light effects
+  if (!stored.fx && (((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4)) s.fx = 'lite'
   if (!localStorage.getItem('pp_settings') && matchMedia('(prefers-reduced-motion: reduce)').matches) s.motion = 'reduced'
   return s
 }
@@ -22,6 +24,7 @@ export function applySettings(s: Settings) {
   const el = document.documentElement
   el.dataset.theme = s.mode
   el.dataset.motion = s.motion
+  el.dataset.fx = s.motion === 'off' || s.motion === 'reduced' ? 'off' : s.fx
   el.dataset.surface = s.surface
   el.dataset.text = s.textSize
   el.lang = s.lang

@@ -242,3 +242,90 @@ textarea { resize:vertical }
 .ny-art { width:100%; height:auto; max-height:26dvh; object-fit:cover; border-radius:20px; box-shadow:0 14px 34px #0008 }
 .ny-text { text-shadow:0 2px 8px #000 }
 .ny-body .btn { width:100% } .newyear .ny-later { background:#ffffff1c; border-color:#ffffff33; color:#fff }
+
+/* ---- rarity: one colour per tier, shared by shop, frames and name borders */
+.r-common { --rar:#9aa6b8 } .r-rare { --rar:#3f9bff } .r-epic { --rar:#b06bff } .r-legendary { --rar:#ffb21f } .r-mythic { --rar:#ff4d97 }
+.cats { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.2rem } .cats button { position:relative; min-width:0; padding:.2rem 0 } .cats small { font-size:.68rem }
+.new-dot { position:absolute; top:6px; right:calc(50% - 18px); width:9px; height:9px; border-radius:50%; background:var(--bad) }
+.item { position:relative } .item.locked { opacity:1 } .item.locked .item-art { opacity:.9 } .item[class*=" r-"] { border-color:color-mix(in srgb, var(--rar) 55%, var(--line)) } .item.on[class*=" r-"] { border-color:var(--accent) }
+.item.r-legendary .item-art, .item.r-mythic .item-art { background:radial-gradient(closest-side, color-mix(in srgb, var(--rar) 34%, transparent), transparent) }
+.rarity { font-size:.66rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:color-mix(in srgb, var(--rar) 80%, var(--text)) }
+.new-tag { position:absolute; z-index:2; top:-2px; left:-2px; padding:.12rem .5rem; border-radius:18px 0 12px 0; background:var(--bad); color:#fff; font-size:.64rem; font-weight:800; font-style:normal; letter-spacing:.05em; text-transform:uppercase }
+.detail-head { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem } .detail-head h3 { margin:0 } .detail-head .price { margin-left:auto }
+.rarity-chip { padding:.12rem .6rem; border-radius:999px; border:1px solid var(--rar); color:color-mix(in srgb, var(--rar) 75%, var(--text)); font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em }
+.collection.k-nameplate { grid-template-columns:repeat(2,minmax(0,1fr)) } .collection.k-nameplate .item-art, .rewards .plate-thumb, .picker .plate-thumb { height:auto }
+.collection.k-nameplate .item-art { height:64px }
+.art-stack { display:grid; place-items:center; width:100%; height:100%; min-height:0 } .art-stack > img { grid-area:1/1; min-width:0; min-height:0; object-fit:contain }
+.art-stack.frame > img { width:96%; height:96% } .art-stack.plate-thumb > img { width:100%; height:100% }
+.item-art > .art-stack { position:relative; overflow:hidden }
+.art-stack > img { position:absolute; inset:0; margin:auto }
+
+/* frames */
+.avatar-frame.top { z-index:1 }
+.avatar .aura, .plate .aura { position:absolute; pointer-events:none; border-radius:50%; background:radial-gradient(closest-side, transparent 55%, color-mix(in srgb, var(--rar) 55%, transparent) 72%, transparent) }
+.avatar .aura { inset:-12% }
+.shine { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; -webkit-mask:var(--mask) center/100% 100% no-repeat; mask:var(--mask) center/100% 100% no-repeat }
+.shine::after { content:''; position:absolute; inset:0; background:linear-gradient(115deg, transparent 38%, #fffc 50%, transparent 62%); transform:translateX(-100%) }
+.orbit { position:absolute; inset:2%; z-index:3; pointer-events:none }
+.orbit b { position:absolute; left:50%; top:-3px; width:9px; height:9px; margin-left:-4px; border-radius:50%; background:#fff; box-shadow:0 0 10px 3px var(--rar) }
+.orbit b:nth-child(2) { top:auto; bottom:10%; left:12% } .orbit b:nth-child(3) { top:auto; bottom:10%; left:88% }
+
+/* name borders: the text sits on the board, which keeps the picture's 720 x 220 shape */
+.plate { position:relative; display:block; container-type:inline-size; width:100%; max-width:172px; aspect-ratio:720/220; line-height:1.15; flex:none }
+.showcase-body > .plate { max-width:330px; margin:-.2rem 0 }
+.plate > img { position:absolute; inset:0; width:100%; height:100% } .plate > img.top { z-index:1 }
+.plate .aura { inset:8% 2%; border-radius:40% }
+.plate-text { position:absolute; z-index:4; left:17%; right:17%; top:54%; transform:translateY(-50%); display:flex; justify-content:center; font-size:clamp(10px, 5.8cqw, 20px); font-weight:800; white-space:nowrap }
+.plate-text > * { max-width:100% } .plate-text h2 { margin:0; font-size:inherit; min-width:0 } .plate-text .name { min-width:0 } .plate-text .icon { flex:none; width:1em; height:1em }
+.plate-text .name-btn { min-height:0; padding:0; gap:.2rem; color:inherit; font:inherit }
+.ink-light .plate-text { color:#fff; text-shadow:0 1px 2px #000d, 0 0 6px #0009 } .ink-dark .plate-text { color:#3a1830; text-shadow:0 1px 0 #ffffffb3 }
+.block { display:block }
+
+/* particles */
+.sparks { position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden }
+.sparks b { position:absolute; left:var(--x); top:var(--y); width:var(--s); height:var(--s); border-radius:50%; background:#fff; opacity:0 }
+.avatar .sparks.rise { overflow:visible } .sparks.rise b { top:calc(45% + var(--y) * .5); background:var(--rar); box-shadow:0 0 8px 2px var(--rar) }
+.sparks.twinkle b { width:calc(var(--s) * 1.5); height:calc(var(--s) * 1.5); border-radius:0; clip-path:polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%) }
+.scene { position:relative } .scene .sparks { z-index:0 }
+.sparks.petals b { top:-8px; height:calc(var(--s) * .7); border-radius:60% 0; background:#ffb7d4 }
+.sparks.fireflies b { background:#eaff8a; box-shadow:0 0 9px 2px #cfff5a }
+.sparks.stars b { width:calc(var(--s) * .6); height:calc(var(--s) * .6); box-shadow:0 0 6px 1px #cfe0ff }
+.sparks.embers b { top:100%; background:#ffb347; box-shadow:0 0 8px 2px #ff7a1a }
+.sparks.lanterns b { top:100%; width:calc(var(--s) * 1.5); height:calc(var(--s) * 2); border-radius:45%; background:#ffb14a; box-shadow:0 0 12px 4px #ff8a2a99 }
+.sparks.clouds b { left:-130px; top:calc(8% + var(--y) * .45); width:120px; height:34px; background:radial-gradient(closest-side, #ffffffe0, #ffffff00) }
+
+/* motion: simple for rare, richer for each tier above. data-fx = full | lite | off */
+[data-fx=full] .live:is(.r-rare, .r-epic, .r-legendary, .r-mythic) > .aura, [data-fx=lite] .live:is(.r-epic, .r-legendary, .r-mythic) > .aura { animation:breathe 2.8s ease-in-out infinite }
+[data-fx=full] .live:is(.r-epic, .r-legendary, .r-mythic) > .shine::after { animation:sweep 4s ease-in-out infinite }
+[data-fx=full] .live.r-mythic > .shine::after { animation-duration:2.6s }
+:is([data-fx=full], [data-fx=lite]) .live:is(.r-legendary, .r-mythic) > .top { animation:hover-up 3.4s ease-in-out infinite }
+[data-fx=full] .avatar.live.r-mythic > .orbit { animation:spin 9s linear infinite }
+[data-fx=full] .sparks.rise b { animation:rise-up var(--t) var(--d) ease-out infinite }
+[data-fx=full] .sparks.twinkle b, [data-fx=full] .sparks.stars b { animation:twinkle var(--t) var(--d) ease-in-out infinite }
+[data-fx=full] .sparks.petals b { animation:petal calc(var(--t) * 1.5) var(--d) linear infinite }
+[data-fx=full] .sparks.fireflies b { animation:firefly calc(var(--t) * 1.4) var(--d) ease-in-out infinite }
+[data-fx=full] .sparks.embers b { animation:float-up calc(var(--t) * 1.2) var(--d) linear infinite }
+[data-fx=full] .sparks.lanterns b { animation:float-up calc(var(--t) * 2.6) var(--d) linear infinite }
+[data-fx=full] .sparks.clouds b { animation:drift calc(var(--t) * 7) var(--d) linear infinite }
+[data-fx=lite] :is(.sparks, .orbit, .shine), [data-fx=off] :is(.sparks, .orbit, .shine, .aura) { display:none }
+@keyframes breathe { 50% { opacity:.35; transform:scale(1.04) } }
+@keyframes sweep { 55%, 100% { transform:translateX(100%) } }
+@keyframes hover-up { 50% { transform:translateY(-2.5%) } }
+@keyframes rise-up { 20% { opacity:1 } 100% { transform:translateY(-52px) scale(.4); opacity:0 } }
+@keyframes twinkle { 50% { opacity:1; transform:scale(1.25) } }
+@keyframes petal { 10% { opacity:.95 } 100% { transform:translate(36px, 170px) rotate(320deg); opacity:.2 } }
+@keyframes firefly { 30% { opacity:1 } 50% { transform:translate(14px, -18px); opacity:.35 } 75% { transform:translate(-10px, -6px); opacity:1 } }
+@keyframes float-up { 12% { opacity:.95 } 100% { transform:translate(12px, -170px); opacity:0 } }
+@keyframes drift { 8%, 92% { opacity:.8 } 100% { transform:translateX(620px); opacity:.8 } }
+
+/* daily check-in */
+.checkin-card { text-align:left; width:100% } .checkin-card > .icon { color:var(--accent); flex:none }
+.calendar { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; list-style:none; margin:0; padding:0 }
+.calendar li { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:.25rem; padding:.5rem .3rem .6rem; min-height:118px; background:var(--surface); border:2px solid var(--line); border-radius:20px; text-align:center }
+.calendar li > small { color:var(--muted); font-size:.72rem; font-weight:700 } .calendar b { font-size:.72rem; line-height:1.15 } .calendar .item-art { height:58px }
+.calendar li.today { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, var(--surface)) }
+.calendar li.special { grid-column:1/-1; border-color:#ffb21f; background:linear-gradient(150deg, color-mix(in srgb, #ffb21f 24%, var(--surface)), var(--surface) 70%) } .calendar li.special .item-art { height:110px }
+.calendar li.claimed > :not(.tick, small) { opacity:.45 } .calendar .tick { position:absolute; top:6px; right:6px; color:var(--accent); line-height:0 }
+@media (max-width:359px) { .tabs button { padding-left:.15rem; padding-right:.15rem; font-size:.8rem; min-width:0 } }
+/* very narrow phones: a row has no room for the board, so show the plain name */
+@media (max-width:359px) { .list .plate { container-type:normal; aspect-ratio:auto; max-width:100% } .list .plate > :not(.plate-text) { display:none } .list .plate-text { position:static; transform:none; justify-content:flex-start; font-size:1rem; color:inherit; text-shadow:none } }

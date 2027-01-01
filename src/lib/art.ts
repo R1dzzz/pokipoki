@@ -3,9 +3,17 @@ import { supabase } from './supabase'
 
 export const GEM = '1f48e'
 export const itemUrl = (code: string) => `/art/item/${code}.webp`
-export const frameUrl = (id: string) => `/art/frame/${id}.webp`
+// ?v=2: frames were redrawn under the same file names, and the app keeps art cached
+export const frameUrl = (id: string) => `/art/frame/${id}.webp?v=2`
+export const frameTopUrl = (id: string) => `/art/frame/${id}.top.webp?v=2`
+export const plateUrl = (id: string) => `/art/plate/${id}.webp`
+export const plateTopUrl = (id: string) => `/art/plate/${id}.top.webp`
 export const bgUrl = (id: string, small = false) => `/art/bg/${id}${small ? '.s' : ''}.webp`
 export const photoUrl = (path: string) => supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
+export const RARITIES = ['common', 'rare', 'epic', 'legendary', 'mythic'] as const
+export const rarityName = (r: string) => r.charAt(0).toUpperCase() + r.slice(1)
+/** Items added in the last three weeks carry a "new" mark. */
+export const isNew = (id: string) => { const added = CATALOG[id]?.added; return !!added && Date.now() - Date.parse(added) < 21 * 864e5 }
 export const cosmeticName = (id: string, t: (a: string, b: string) => string) => (CATALOG[id] ? t(...CATALOG[id].n) : id)
 
 /** Square-crop and shrink a picture on the phone before uploading it. */

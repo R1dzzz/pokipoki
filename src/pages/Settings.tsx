@@ -44,6 +44,9 @@ export default function SettingsPage() {
         {select('textSize', [['sm', t('Kecil', 'Small')], ['md', t('Sedang', 'Medium')], ['lg', t('Besar', 'Large')]])}
         <label>{t('Animasi', 'Animation')}</label>
         {select('motion', [['full', 'Full'], ['balanced', 'Balanced'], ['reduced', 'Reduced'], ['off', 'Off']])}
+        <label>{t('Efek koleksi (bingkai, border, latar)', 'Collection effects (frames, borders, scenes)')}</label>
+        {select('fx', [['full', t('Penuh', 'Full')], ['lite', t('Ringan', 'Light')], ['off', t('Mati', 'Off')]])}
+        <p className="muted small-text">{s.motion === 'off' || s.motion === 'reduced' ? t('Efek mati karena animasi di atas diatur Reduced atau Off.', 'Effects are off because animation above is Reduced or Off.') : t('HP terasa berat? Pilih Ringan (tanpa partikel) atau Mati.', 'Phone feels slow? Choose Light (no particles) or Off.')}</p>
         <label className="check"><input type="checkbox" checked={s.haptics} onChange={(e) => set({ haptics: e.target.checked })} />{t('Getar saat menilai kartu', 'Vibrate when rating cards')}</label>
         <label>{t('Bahasa antarmuka', 'Interface language')}</label>
         {select('lang', [['id', 'Indonesia'], ['en', 'English']])}

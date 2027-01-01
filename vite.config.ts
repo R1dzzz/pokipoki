@@ -11,7 +11,7 @@ export default defineConfig({
       workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['**/pdf*', '**/*latin-ext*', 'art/**'],
         // collection art is fetched when first seen, then kept for offline use
         runtimeCaching: [
-          { urlPattern: ({ url }) => url.pathname.startsWith('/art/') || url.pathname.includes('/storage/v1/object/public/avatars/'), handler: 'CacheFirst', options: { cacheName: 'art', expiration: { maxEntries: 260 } } },
+          { urlPattern: ({ url }) => url.pathname.startsWith('/art/') || url.pathname.includes('/storage/v1/object/public/avatars/'), handler: 'CacheFirst', options: { cacheName: 'art', expiration: { maxEntries: 420 } } },
         ],
       },
       manifest: {

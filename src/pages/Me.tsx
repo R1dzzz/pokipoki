@@ -40,13 +40,13 @@ export default function Me() {
   const news: Record<string, number> = { friends: counts.friends, chat: counts.chat, inbox: counts.mail }
   const groups: Record<Menu, { title: string; items: [string, IconName, string][] }> = {
     social: { title: t('Teman & chat', 'Friends & chat'), items: [['friends', 'users-three-duotone', t('Teman', 'Friends')], ['chat', 'chats-circle-duotone', 'Chat'], ['inbox', 'envelope-duotone', t('Kotak masuk', 'Inbox')]] },
-    progress: { title: t('Progres', 'Progress'), items: [['quests', 'trophy-duotone', 'Quest'], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics')]] },
+    progress: { title: t('Progres', 'Progress'), items: [['checkin', 'calendar-check-duotone', t('Check-in harian', 'Daily check-in')], ['quests', 'trophy-duotone', 'Quest'], ['ranks', 'ranking-duotone', t('Peringkat', 'Ranking')], ['stats', 'chart-bar-duotone', t('Statistik', 'Statistics')]] },
     more: { title: t('Lainnya', 'More'), items: [['kana', 'translate-duotone', t('Starter pack kana', 'Kana starter pack')], ['tour', 'question-duotone', t('Ulangi tutorial', 'Replay tutorial')], ['settings', 'gear-six', t('Pengaturan', 'Settings')], ['about', 'info-duotone', t('Tentang', 'About')], ...(profile.role === 'admin' ? [['admin', 'shield-check-duotone', 'Admin'] as [string, IconName, string]] : [])] },
   }
 
   return (
     <Page title={t('Profil', 'Profile')}>
-      <Showcase profile={profile} footer={<span className="wallet"><Diamonds value={profile.diamonds ?? 0} size={22} /></span>}>
+      <Showcase profile={profile} plate={name === null} footer={<span className="wallet"><Diamonds value={profile.diamonds ?? 0} size={22} /></span>}>
         {name === null ? <button className="bare name-btn" onClick={() => setName(profile.display_name)}><h2><Name verified={profile.verified && profile.role === 'admin'}>{profile.display_name}</Name></h2><Icon name="pencil-simple" size={16} /></button> :
           <form className="row" onSubmit={saveName}><input value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={24} required autoFocus /><button className="btn small primary" aria-label={t('Simpan', 'Save')}><Icon name="check" /></button></form>}
       </Showcase>

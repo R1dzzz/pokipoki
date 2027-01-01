@@ -20,7 +20,7 @@ export const CARD_COLUMNS = 'id,owner_id,written,reading,meaning,alt,category,ta
 export type Profile = {
   id: string; display_name: string; friend_code: string; role: 'user' | 'admin'; is_owner?: boolean; can_gift?: boolean; tutorial_done?: boolean
   xp: number; diamonds: number; verified: boolean; photo: string | null; rating: number; streak: number; best_streak: number; last_active: string | null
-  avatar: string; frame: string | null; background: string | null; accessory: string | null; title: string | null
+  avatar: string; frame: string | null; background: string | null; accessory: string | null; title: string | null; nameplate: string | null
 }
 
 export type ReviewState = {
