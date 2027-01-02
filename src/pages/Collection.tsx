@@ -11,6 +11,7 @@ import Sheet from '../components/Sheet'
 import Icon, { type IconName } from '../components/Icon'
 import { Diamonds } from '../components/Name'
 import { ItemArt } from '../components/Rewards'
+import { ShareSheet } from '../components/Share'
 
 type Kind = Item['kind']
 type Cos = { id: string; kind: Kind; unlock_type: string; unlock_value: string | null; price: number | null; owned: boolean }
@@ -78,6 +79,7 @@ function Detail({ item, profile, onClose, reload }: { item: Cos; profile: Profil
   const t = useT()
   const { refreshProfile } = useStore()
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [bought, setBought] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const equipped = profile[item.kind] === item.id && !(item.kind === 'avatar' && profile.photo)
   const short = item.price ? item.price - (profile.diamonds ?? 0) : 0
   const preview: Profile = { ...profile, [item.kind]: item.id, ...(item.kind === 'avatar' ? { photo: null } : {}) }
@@ -113,6 +115,8 @@ function Detail({ item, profile, onClose, reload }: { item: Cos; profile: Profil
           : item.price ? <button className="btn primary big" disabled={busy || short > 0} onClick={() => run(async () => { await rpc('buy_cosmetic', { p_id: item.id }); setBought(true) })}>{short > 0 ? <>{t('Kurang', 'Need')} <Diamonds value={short} /></> : <>{t('Beli', 'Buy')} <Diamonds value={item.price} /></>}</button>
             : <p className="notice">{item.unlock_type === 'event' ? t('Hadiah event Tahun Baru. Tidak dijual di toko.', 'A New Year event gift. Not sold in the shop.') : item.unlock_type === 'season' ? t('Hanya bisa didapat sebagai hadiah akhir musim.', 'Only awarded at the end of a season.') : item.unlock_type === 'checkin' ? t('Hadiah eksklusif check-in harian. Tidak dijual di toko.', 'A daily check-in exclusive. Not sold in the shop.') : `${t('Terbuka setelah', 'Unlocks after')}: ${goals[item.unlock_value ?? ''] ?? item.unlock_value}`}</p>}
       {short > 0 && !item.owned && <p className="muted small-text center">{t('Kumpulkan diamond dengan belajar kartu, latihan, quest, battle, dan check-in.', 'Earn diamonds by studying, practising, quests, battles and check-ins.')}</p>}
+      {item.owned && <button className="btn" onClick={() => setSharing(true)}><Icon name="share-network" /> {t('Bagikan ke chat', 'Share to chat')}</button>}
+      {sharing && <ShareSheet pick={{ ref: item.id, share: { kind: 'item', id: item.id } }} onClose={() => setSharing(false)} />}
       <button className="btn" onClick={onClose}>{t('Tutup', 'Close')}</button>
     </Sheet>
   )

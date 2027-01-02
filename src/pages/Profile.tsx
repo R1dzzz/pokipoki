@@ -10,6 +10,7 @@ import Showcase from '../components/Showcase'
 import Icon from '../components/Icon'
 import { League, Name } from '../components/Name'
 import { battleError } from './Battle'
+import { presenceText, useFriendsPresence } from '../lib/presence'
 
 export default function Profile({ who }: { who: string }) {
   const t = useT()
@@ -17,6 +18,7 @@ export default function Profile({ who }: { who: string }) {
   const user = useAsync(() => rpc<FullUser>('get_user', { p_ref: who }), [who])
   const [error, setError] = useState(''), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false)
   const u = user.data?.id === who || user.data?.uid === who ? user.data : undefined
+  const presence = useFriendsPresence()
   const canGift = !!me && (!!me.is_owner || (me.role === 'admin' && !!me.can_gift))
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -31,6 +33,7 @@ export default function Profile({ who }: { who: string }) {
   return (
     <Page title={t('Profil', 'Profile')} back="/friends">
       <Showcase profile={u}><h2><Name verified={u.verified}>{u.display_name}</Name></h2></Showcase>
+      {presence[u.id] && <p className={`center small-text status ${presence[u.id].online ? 'on' : 'muted'}`}>{presenceText(presence[u.id], t)}</p>}
       <div className="row center"><button className="uid" onClick={() => navigator.clipboard?.writeText(u.uid).then(() => setCopied(true))}>UID <b>{u.uid}</b> <Icon name={copied ? 'check' : 'copy'} size={16} /></button></div>
       <div className="stats3 card"><div><b>{levelOf(u.xp)}</b><small>Level</small></div><div><b>{u.best_streak}</b><small>{t('Streak terbaik', 'Best streak')}</small></div><div><b><League rating={u.rating} /></b><small>Liga</small></div></div>
       <p className="center muted small-text">{u.friends} {t('teman', 'friends')} · {t('bergabung', 'joined')} {new Date(u.created_at).toLocaleDateString(t('id-ID', 'en-GB'), { month: 'long', year: 'numeric' })}</p>

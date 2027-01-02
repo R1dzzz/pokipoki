@@ -3,7 +3,7 @@ import { CATALOG } from '../lib/catalog'
 import { frameTopUrl, frameUrl, itemUrl, photoUrl } from '../lib/art'
 import Sparks from './Sparks'
 
-export default function Avatar({ id, frame, accessory, photo, size = 48 }: { id: string; frame?: string | null; accessory?: string | null; photo?: string | null; size?: number }) {
+export default function Avatar({ id, frame, accessory, photo, size = 48, online }: { id: string; frame?: string | null; accessory?: string | null; photo?: string | null; size?: number; online?: boolean }) {
   const face = CATALOG[id] ?? CATALOG.av_kitsune
   const acc = accessory ? CATALOG[accessory] : undefined
   const ring = frame ? CATALOG[frame] : undefined
@@ -11,6 +11,7 @@ export default function Avatar({ id, frame, accessory, photo, size = 48 }: { id:
   const live = !!ring && size >= 100
   return (
     <span className={`avatar ${ring ? `framed r-${ring.r}` : ''} ${live ? 'live' : ''}`} style={{ width: size, height: size }}>
+      {online && <i className="online-dot" role="img" aria-label="Online" />}
       {live && <i className="aura" />}
       <span className="avatar-body">
         <span className="avatar-disc" style={{ ['--tint' as string]: face.extra }}>

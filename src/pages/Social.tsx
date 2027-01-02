@@ -13,6 +13,7 @@ import { battleError } from './Battle'
 import { cosmeticName, itemUrl } from '../lib/art'
 import Icon from '../components/Icon'
 import { Gem, League, Name, useBadges } from '../components/Name'
+import { presenceText, useFriendsPresence } from '../lib/presence'
 
 export default function Social({ tab }: { tab: 'friends' | 'ranks' }) {
   return tab === 'friends' ? <Friends /> : <Ranks />
@@ -24,6 +25,7 @@ function Friends() {
   const t = useT()
   const { profile } = useStore()
   const friends = useAsync(() => rpc<Friend[]>('list_friends'))
+  const presence = useFriendsPresence()
   const [q, setQ] = useState(''), [found, setFound] = useState<UserCard[] | null>(null), [searching, setSearching] = useState(false)
   const [copied, setCopied] = useState(false), [error, setError] = useState('')
   const badges = useBadges([...(friends.data?.map((f) => f.user_id) ?? []), ...(found?.map((u) => u.id) ?? [])])
@@ -50,7 +52,7 @@ function Friends() {
           <ul className="list">{found.map((u) => <UserRow key={u.id} id={u.id} user={{ ...u, nameplate: badges[u.id]?.nameplate }} sub={<>UID {u.uid} · Lv {levelOf(u.xp)}</>} />)}</ul>
       ) : friends.error ? <ErrorBox error={friends.error} retry={friends.reload} /> : !friends.data ? <Loading /> : friends.data.length === 0 ? <Empty icon="users-three-duotone" title={t('Belum ada teman', 'No friends yet')}>{t('Cari nama atau bagikan UID-mu.', 'Search a name or share your UID.')}</Empty> :
         <ul className="list">{friends.data.map((f) => (
-          <UserRow key={f.id} id={f.user_id} user={{ ...f, ...badges[f.user_id] }} sub={f.status === 'pending' ? (f.incoming ? t('ingin berteman', 'wants to be friends') : t('menunggu persetujuan', 'pending')) : <>Lv {levelOf(f.xp)} · <League rating={f.rating} /></>}>
+          <UserRow key={f.id} id={f.user_id} user={{ ...f, ...badges[f.user_id] }} online={presence[f.user_id]?.online} sub={f.status === 'pending' ? (f.incoming ? t('ingin berteman', 'wants to be friends') : t('menunggu persetujuan', 'pending')) : <>Lv {levelOf(f.xp)} · {presence[f.user_id] ? <span className={presence[f.user_id].online ? 'status on' : ''}>{presenceText(presence[f.user_id], t)}</span> : <League rating={f.rating} />}</>}>
             {f.status === 'pending' && f.incoming && <button className="btn small primary" aria-label={t('Terima', 'Accept')} onClick={() => act(() => rpc('respond_friend', { p_id: f.id, p_accept: true }))}><Icon name="check" /></button>}
             {f.status === 'accepted' && <button className="icon-btn" aria-label="Chat" onClick={() => go('/chat/' + f.user_id)}><Icon name="chat-circle-dots" /></button>}
             {f.status === 'accepted' && <button className="btn small primary" aria-label={t('Ajak battle', 'Invite to battle')} onClick={() => act(async () => go('/battle/' + (await rpc<string>('invite_friend', { p_friend: f.user_id }))))}><Icon name="sword" /></button>}

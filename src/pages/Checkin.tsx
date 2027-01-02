@@ -7,6 +7,7 @@ import { cosmeticName, itemUrl, GEM } from '../lib/art'
 import { Page, Loading, ErrorBox, useAsync, errorText } from '../components/ui'
 import Rewards, { ItemArt } from '../components/Rewards'
 import Sheet from '../components/Sheet'
+import { ShareSheet } from '../components/Share'
 import Icon from '../components/Icon'
 import { Gem } from '../components/Name'
 import type { CheckinState } from '../components/CheckinCard'
@@ -17,6 +18,8 @@ export default function Checkin() {
   const state = useAsync(() => rpc<CheckinState>('checkin_state'))
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const [won, setWon] = useState<{ step: number; diamonds: number; item: string | null } | null>(null)
+
+  const [sharing, setSharing] = useState<string | null>(null)
 
   const claim = async () => {
     setBusy(true); setError('')
@@ -51,8 +54,10 @@ export default function Checkin() {
         <h2 className="center">{t('Hadiah hari ke', 'Day')} {won.step}{t('', ' reward')}</h2>
         <Rewards diamonds={won.diamonds} items={won.item ? [won.item] : []} />
         {won.item && <p className="muted small-text center">{t('Pakai barangnya lewat Profil → Koleksi.', 'Wear it from Profile → Collection.')}</p>}
+        {won.item && CATALOG[won.item] && <button className="btn" onClick={() => { setSharing(won.item); setWon(null) }}><Icon name="share-network" /> {t('Pamerkan ke chat', 'Show it in chat')}</button>}
         <button className="btn primary big" onClick={() => setWon(null)}>{t('Oke', 'OK')}</button>
       </Sheet>}
+      {sharing && <ShareSheet pick={{ ref: sharing, share: { kind: 'item', id: sharing } }} onClose={() => setSharing(null)} />}
     </Page>
   )
 }

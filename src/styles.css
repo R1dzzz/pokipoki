@@ -329,3 +329,46 @@ textarea { resize:vertical }
 @media (max-width:359px) { .tabs button { padding-left:.15rem; padding-right:.15rem; font-size:.8rem; min-width:0 } }
 /* very narrow phones: a row has no room for the board, so show the plain name */
 @media (max-width:359px) { .list .plate { container-type:normal; aspect-ratio:auto; max-width:100% } .list .plate > :not(.plate-text) { display:none } .list .plate-text { position:static; transform:none; justify-content:flex-start; font-size:1rem; color:inherit; text-shadow:none } }
+
+/* online status, read marks and shared cards */
+.avatar .online-dot { position:absolute; right:0; bottom:0; z-index:6; width:13px; height:13px; border-radius:50%; background:#2fd46f; border:2px solid var(--surface) }
+.status.on { color:var(--good); font-weight:600 }
+.ticks { height:1rem; width:auto; vertical-align:-.12rem; margin-left:.3rem; fill:none; stroke:currentColor; stroke-width:1.1; stroke-linejoin:round }
+.ticks.read { height:1.1rem; fill:#e8437a; stroke:#fff; stroke-width:1.1; paint-order:stroke; opacity:1 }
+.ticks.read circle { fill:#ffe066; stroke:none }
+.mine .bubble time .ticks { opacity:1 }
+.mine .bubble time:has(.ticks) { opacity:1 }
+.thread small .ticks { margin:0 .3rem 0 0 }
+.composer .attach { width:48px; height:48px }
+.share { display:flex; flex-direction:column; align-items:center; gap:.3rem; width:min(62vw, 230px); margin:.15rem 0; padding:.6rem .7rem .7rem; text-align:center; border-radius:16px; background:var(--bg); color:var(--text); border:1.5px solid var(--rar, var(--line)); font-style:normal }
+.share.trophy { background:linear-gradient(170deg, color-mix(in srgb, var(--rar) 26%, var(--bg)), var(--bg) 70%) }
+.share-head { display:flex; align-items:center; gap:.4rem; font-size:.68rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted) }
+.share-head i { font-style:normal; border:1px solid var(--line); border-radius:99px; padding:0 .4rem }
+.share-art { display:grid; place-items:center; width:100%; height:92px }
+.share-art > * { max-width:100%; max-height:92px }
+.share-art img.art-item { width:80px; height:80px; object-fit:contain }
+.share-art .art-stack { position:relative; display:block }
+.share-art .art-stack img { width:100%; height:100%; object-fit:contain }
+.share-art .art-stack img + img { position:absolute; inset:0 }
+.share-art .art-stack.frame { width:92px; height:92px }
+.share-art .art-stack.plate-thumb { width:180px; max-width:100%; aspect-ratio:7/2 }
+.share-art img.art-scene { width:100%; height:92px; object-fit:cover; border-radius:10px }
+.share b { font-size:1rem }
+.share-tags { display:flex; align-items:center; gap:.45rem } .share-tags i { font-style:normal }
+.share.study-card { border-color:var(--accent); box-shadow:0 5px 0 -2px var(--surface2); margin-bottom:.4rem }
+.share-jp { font-size:2.1rem; line-height:1.2; overflow-wrap:anywhere }
+.share-reading { color:var(--muted); font-size:.85rem }
+.share-meaning { font-weight:600; font-size:.95rem }
+.share-note { white-space:pre-wrap }
+.share-preview { display:flex; flex-direction:column; align-items:center }
+.pick-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.5rem }
+.pick { display:flex; flex-direction:column; align-items:center; gap:.25rem; min-width:0; padding:.4rem; background:var(--surface); border:1.5px solid var(--rar, var(--line)); border-radius:14px }
+.pick .share-art, .pick .share-art > * { height:62px; max-height:62px }
+.pick .share-art img.art-item { width:54px; height:54px }
+.pick .share-art .art-stack.frame { width:62px } .pick .share-art .art-stack.plate-thumb { height:auto }
+.pick small { width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.75rem }
+.flash .share-btn { right:auto; left:.7rem }
+.pick { overflow:hidden }
+.pick .share-art { overflow:hidden }
+.pick .share-art .art-stack.plate-thumb { width:100% }
+.pick .share-art .art-stack.plate-thumb img { object-fit:contain }

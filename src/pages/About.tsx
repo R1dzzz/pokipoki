@@ -17,6 +17,7 @@ export default function About() {
       <section className="card stack center">
         <div className="row center"><PokiMark size={56} /><span className="dim">×</span><DystanceeMark /></div>
         <h2>PokiPoki</h2>
+        <small className="muted">{t('Versi', 'Version')} {__APP_VERSION__}</small>
         <p>{t('Ekosistem belajar bahasa Jepang yang gratis selamanya, dikembangkan oleh', 'A free-forever Japanese learning ecosystem by')} <b>DYSTANCEE WORKS</b>.</p>
       </section>
       <h3>{t('Tim', 'Team')}</h3>

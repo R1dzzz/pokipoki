@@ -4,7 +4,7 @@ import { THEMES } from '../lib/themes'
 import Icon from '../components/Icon'
 import { Page } from '../components/ui'
 import { useStore } from '../lib/data'
-import { supabase } from '../lib/supabase'
+import { rpc, supabase } from '../lib/supabase'
 import PushToggle from '../components/PushToggle'
 
 type InstallEvent = Event & { prompt: () => Promise<void> }
@@ -58,12 +58,25 @@ export default function SettingsPage() {
         <label>{t('Kecepatan suara', 'Voice speed')}: <b>{s.rate}×</b><input type="range" min={0.5} max={1.3} step={0.1} value={s.rate} onChange={(e) => set({ rate: Number(e.target.value) })} /></label>
       </section>
       {signedIn && <section className="card stack"><h3>{t('Notifikasi', 'Notifications')}</h3><PushToggle /></section>}
+      {signedIn && <Privacy />}
       <Password />
       <section className="card stack"><h3>{t('Pasang aplikasi', 'Install app')}</h3>
         {canInstall && installEvent ? <button className="btn primary" onClick={() => installEvent!.prompt().then(() => { installEvent = null; setCanInstall(false) })}><Icon name="download-simple" /> {t('Pasang PokiPoki', 'Install PokiPoki')}</button>
           : <p className="muted small-text">{t('Di Chrome Android: menu titik tiga → “Tambahkan ke layar utama” / “Instal aplikasi”.', 'In Chrome on Android: menu titik tiga → “Add to Home screen” / “Install app”.')}</p>}
       </section>
     </Page>
+  )
+}
+
+function Privacy() {
+  const t = useT()
+  const [shown, setShown] = useState<boolean>()
+  useEffect(() => { rpc<boolean>('my_presence_hidden').then((h) => setShown(!h)).catch(() => {}) }, [])
+  const change = (on: boolean) => { setShown(on); rpc('set_presence_hidden', { p_on: !on }).catch(() => setShown(!on)) }
+  return (
+    <section className="card stack"><h3>{t('Privasi', 'Privacy')}</h3>
+      <label className="check"><input type="checkbox" disabled={shown === undefined} checked={shown ?? true} onChange={(e) => change(e.target.checked)} />{t('Tampilkan status online ke teman', 'Show my online status to friends')}</label>
+    </section>
   )
 }
 

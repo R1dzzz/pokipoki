@@ -10,8 +10,12 @@ import Icon from '../components/Icon'
 import Sheet from '../components/Sheet'
 import PushToggle from '../components/PushToggle'
 import { Name } from '../components/Name'
+import Ticks from '../components/Ticks'
+import ShareCard, { type Share } from '../components/ShareCard'
+import { AttachSheet } from '../components/Share'
+import { presenceText, useFriendsPresence } from '../lib/presence'
 
-type Msg = { id: number; sender: string; display_name: string; avatar: string; frame: string | null; accessory: string | null; photo: string | null; verified: boolean; body: string; deleted: boolean; created_at: string; mine: boolean; reply_to?: number | null; reply_name?: string | null; reply_body?: string | null }
+type Msg = { id: number; sender: string; display_name: string; avatar: string; frame: string | null; accessory: string | null; photo: string | null; verified: boolean; body: string; deleted: boolean; created_at: string; mine: boolean; reply_to?: number | null; reply_name?: string | null; reply_body?: string | null; share?: Share | null }
 type Thread = { peer: string; display_name: string; avatar: string; frame: string | null; accessory: string | null; photo: string | null; verified: boolean; body: string; created_at: string; unread: number }
 
 export default function Chat({ room }: { room: string }) {
@@ -29,15 +33,23 @@ function useLive(load: () => void, every: number) {
     load()
     const channel = supabase.channel('chat-' + Math.random().toString(36).slice(2))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => load()).subscribe()
-    const timer = setInterval(() => { if (document.visibilityState === 'visible') load() }, every)
-    return () => { clearInterval(timer); supabase.removeChannel(channel) }
+    const visible = () => { if (document.visibilityState === 'visible') load() }
+    const timer = setInterval(visible, every)
+    document.addEventListener('visibilitychange', visible)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visible); supabase.removeChannel(channel) }
   }, [load, every])
 }
 
 function Threads() {
   const t = useT()
   const [list, setList] = useState<Thread[]>(), [error, setError] = useState('')
-  const load = useCallback(() => { rpc<Thread[]>('chat_threads').then((r) => { setList(r); setError('') }).catch((e) => setError(errorText(e))); refreshCounts() }, [])
+  const [receipts, setReceipts] = useState<Record<string, { mine: boolean; read: boolean }>>({})
+  const presence = useFriendsPresence()
+  const load = useCallback(() => {
+    rpc<Thread[]>('chat_threads').then((r) => { setList(r); setError('') }).catch((e) => setError(errorText(e)))
+    rpc<typeof receipts>('chat_receipts').then(setReceipts).catch(() => {})
+    refreshCounts()
+  }, [])
   useLive(load, 8000)
   return (
     <Page title="Chat" back="/" action={<button className="icon-btn" aria-label={t('Cari orang', 'Find people')} onClick={() => go('/friends')}><Icon name="user-circle-plus" /></button>}>
@@ -52,8 +64,8 @@ function Threads() {
       {!list ? <Loading /> : list.length === 0 ? <Empty icon="chat-circle-dots-duotone" title={t('Belum ada pesan', 'No messages yet')}>{t('Buka profil seseorang lalu tekan Chat.', 'Open someone’s profile and tap Chat.')}</Empty> :
         <ul className="list">{list.map((m) => (
           <li key={m.peer}><button className="card row wide" onClick={() => go('/chat/' + m.peer)}>
-            <Avatar id={m.avatar} frame={m.frame} accessory={m.accessory} photo={m.photo} size={46} />
-            <span className="grow thread"><b><Name verified={m.verified}>{m.display_name}</Name></b><small className="muted">{m.body || t('Pesan dihapus', 'Message deleted')}</small></span>
+            <Avatar id={m.avatar} frame={m.frame} accessory={m.accessory} photo={m.photo} size={46} online={presence[m.peer]?.online} />
+            <span className="grow thread"><b><Name verified={m.verified}>{m.display_name}</Name></b><small className="muted">{m.body && receipts[m.peer]?.mine && <Ticks read={receipts[m.peer].read} />}{m.body || t('Pesan dihapus', 'Message deleted')}</small></span>
             <span className="thread-meta"><small className="muted">{clock(m.created_at)}</small>{m.unread > 0 && <i className="count">{m.unread}</i>}</span>
           </button></li>))}</ul>}
     </Page>
@@ -68,6 +80,9 @@ function Room({ peer }: { peer: string | null }) {
   const [text, setText] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), [note, setNote] = useState('')
   const [pick, setPick] = useState<Msg | null>(null)
   const [reply, setReply] = useState<Msg | null>(null)
+  const [readUpto, setReadUpto] = useState(0), [attach, setAttach] = useState(false)
+  const presence = useFriendsPresence()
+  const status = peer ? presence[peer] : undefined
   const input = useRef<HTMLInputElement>(null)
   const swipe = useRef<{ x: number; y: number; el: HTMLElement; msg: Msg; dx: number } | null>(null)
   const swiped = useRef(false)
@@ -101,9 +116,11 @@ function Room({ peer }: { peer: string | null }) {
   const last = useRef(0)
 
   const load = useCallback(() => {
-    rpc<Msg[]>('chat_fetch', { p_peer: peer }).then((r) => {
+    if (peer) rpc<number>('chat_read_upto', { p_peer: peer }).then(setReadUpto).catch(() => {})
+    rpc<Msg[]>('chat_room', { p_peer: peer }).then((r) => {
       setList(r)
-      if (peer && r.some((m) => !m.mine)) rpc('mark_read', { p_peer: peer }).then(refreshCounts).catch(() => {})
+      // only count it as read while the chat is really on screen
+      if (peer && document.visibilityState === 'visible' && r.some((m) => !m.mine)) rpc('mark_read', { p_peer: peer }).then(refreshCounts).catch(() => {})
     }).catch((e) => setError(socialError(errorText(e), t)))
   }, [peer]) // eslint-disable-line
   useLive(load, 4000)
@@ -134,7 +151,7 @@ function Room({ peer }: { peer: string | null }) {
     <main className="page room">
       <header className="page-head room-head">
         <button className="icon-btn" aria-label="Back" onClick={() => go('/chat')}><Icon name="arrow-left" /></button>
-        <div className="grow"><h1>{title}</h1>{!peer && <p className="muted small-text">{t('Sopan, dan jangan bagikan data pribadi.', 'Be kind, and keep personal details private.')}</p>}</div>
+        <div className="grow"><h1>{title}</h1>{status && <p className={`small-text status ${status.online ? 'on' : 'muted'}`}>{presenceText(status, t)}</p>}{!peer && <p className="muted small-text">{t('Sopan, dan jangan bagikan data pribadi.', 'Be kind, and keep personal details private.')}</p>}</div>
       </header>
       {other.error && <ErrorBox error={socialError(other.error, t)} />}
       <ul className="msgs">
@@ -145,8 +162,8 @@ function Room({ peer }: { peer: string | null }) {
               onPointerDown={(e) => drag.down(e, m)} onPointerMove={drag.move} onPointerUp={drag.end} onPointerCancel={drag.end}>
               {!m.mine && !peer && list[i - 1]?.sender !== m.sender && <b><Name verified={m.verified}>{m.display_name}</Name></b>}
               {m.reply_to && <span className="reply-quote" onClick={(e) => { e.stopPropagation(); jump(m.reply_to!) }}><strong>{m.reply_name}</strong><em>{m.reply_body || t('Pesan dihapus', 'Message deleted')}</em></span>}
-              <span>{m.deleted ? t('Pesan dihapus', 'Message deleted') : m.body}</span>
-              <time>{clock(m.created_at)}</time>
+              {m.share && !m.deleted ? <ShareCard share={m.share} /> : <span>{m.deleted ? t('Pesan dihapus', 'Message deleted') : m.body}</span>}
+              <time>{clock(m.created_at)}{peer && m.mine && !m.deleted && <Ticks read={m.id <= readUpto} />}</time>
             </button>
           </li>))}
         <div ref={end} />
@@ -155,9 +172,10 @@ function Room({ peer }: { peer: string | null }) {
         {error && <ErrorBox error={error} />}
         {note && <div className="notice" role="status">{note}</div>}
         {reply && <div className="replying"><span className="reply-quote"><strong>{reply.mine ? t('Balas pesanmu', 'Replying to yourself') : reply.display_name}</strong><em>{reply.body}</em></span><button type="button" className="icon-btn" aria-label={t('Batal balas', 'Cancel reply')} onClick={() => setReply(null)}><Icon name="x" size={16} /></button></div>}
-        <div className="row"><input ref={input} className="grow" value={text} onChange={(e) => { setText(e.target.value); setNote('') }} maxLength={500} placeholder={t('Tulis pesan…', 'Write a message…')} aria-label={t('Pesan', 'Message')} />
+        <div className="row"><button type="button" className="icon-btn attach" aria-label={t('Bagikan koleksi atau kartu', 'Share an item or card')} onClick={() => setAttach(true)}><Icon name="plus" /></button><input ref={input} className="grow" value={text} onChange={(e) => { setText(e.target.value); setNote('') }} maxLength={500} placeholder={t('Tulis pesan…', 'Write a message…')} aria-label={t('Pesan', 'Message')} />
           <button className="btn primary send" disabled={busy || !text.trim()} aria-label={t('Kirim', 'Send')}><Icon name="paper-plane-right-fill" /></button></div>
       </form>
+      {attach && <AttachSheet peer={peer} onClose={() => setAttach(false)} onSent={load} />}
       {pick && <Sheet label={t('Pilihan pesan', 'Message options')} onClose={() => setPick(null)}>
         <p className="quote">{pick.body}</p>
         <button className="btn" onClick={() => answer(pick)}><Icon name="arrow-left" /> {t('Balas', 'Reply')}</button>

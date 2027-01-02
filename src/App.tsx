@@ -17,6 +17,7 @@ import NewYear from './components/NewYear'
 import { NewsPopup, UpdatePopup } from './components/Popups'
 import { onOpenTutorial } from './lib/tour'
 import { syncPush } from './lib/push'
+import { usePresencePing } from './lib/presence'
 
 const Landing = lazy(() => import('./pages/Landing'))
 const Auth = lazy(() => import('./pages/Auth'))
@@ -69,6 +70,7 @@ function Root() {
   const userId = session?.user.id ?? null
   const { settings } = useSettings()
   useCountsPoll(userId)
+  usePresencePing(userId)
   const [replay, setReplay] = useState(false)
   useEffect(() => onOpenTutorial(() => setReplay(true)), [])
   useEffect(() => { if (userId) syncPush() }, [userId])

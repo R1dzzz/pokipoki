@@ -9,6 +9,7 @@ import Icon from '../components/Icon'
 import { Diamonds } from '../components/Name'
 import { speak, canSpeak } from '../lib/speech'
 import { Japanese, LevelBadge, Loading, Empty, Progress, ErrorBox, errorText, romajiOf, categoryName } from '../components/ui'
+import { ShareSheet } from '../components/Share'
 
 /** Builds the session queue. scope: due | guest | unit-N5-0 | filter-N5-verb | deck-<uuid> */
 function useQueue(scope: string) {
@@ -49,6 +50,7 @@ export default function Study({ scope }: { scope: string }) {
   const { states, review } = useStore()
   const { queue, setQueue, error } = useQueue(scope)
   const [flipped, setFlipped] = useState(false)
+  const [sharing, setSharing] = useState<typeof card | null>(null)
   const [done, setDone] = useState({ n: 0, good: 0, xp: 0 })
   const [fail, setFail] = useState('')
   const busy = useRef(false)
@@ -74,6 +76,7 @@ export default function Study({ scope }: { scope: string }) {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest?.('input, dialog')) return
       if (e.code === 'Space') { e.preventDefault(); setFlipped(true) }
       if (flipped && ['1', '2', '3', '4'].includes(e.key)) rate(Number(e.key) as Grade)
     }
@@ -130,8 +133,10 @@ export default function Study({ scope }: { scope: string }) {
             <div className="row center wrap"><span className="badge">{categoryName(card.category, t)}</span><LevelBadge card={card} />{card.origin === 'ai_suggestion' && <span className="badge">{t('arti: saran AI, disetujui admin', 'meaning: AI draft, admin-approved')}</span>}</div>
           </div>
         )}
+        {flipped && !guest && states.has(card.id) && <button className="speak share-btn" onClick={(e) => { e.stopPropagation(); setSharing(card) }} aria-label={t('Bagikan kartu', 'Share card')}><Icon name="share-network" size={22} /></button>}
         {canSpeak() && <button className="speak" onClick={(e) => { e.stopPropagation(); speak(card.reading || card.written, settings.rate) }} aria-label="Audio"><Icon name="speaker-high-fill" size={22} /></button>}
       </div>
+      {sharing && <ShareSheet pick={{ ref: String(sharing.id), share: { kind: 'card', written: sharing.written, reading: sharing.reading, meaning: sharing.meaning, level: sharing.level } }} onClose={() => setSharing(null)} />}
       {!flipped ? <button className="btn primary big" onClick={() => setFlipped(true)}>{t('Tampilkan jawaban', 'Show answer')}</button> : (
         <div className="ratings">
           {([[Rating.Again, 'Again', 'bad'], [Rating.Hard, 'Hard', 'warn'], [Rating.Good, 'Good', 'good'], [Rating.Easy, 'Easy', 'easy']] as const).map(([r, label, cls]) => (

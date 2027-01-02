@@ -5,7 +5,7 @@ export default function Sheet({ label, onClose, children }: { label: string; onC
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal() }, [])
   return (
-    <dialog ref={ref} className="sheet" aria-label={label} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+    <dialog ref={ref} className="sheet" aria-label={label} onClose={(e) => { if (e.target === ref.current) onClose() }} onClick={(e) => { e.stopPropagation(); if (e.target === ref.current) onClose() }}>
       <div className="sheet-body">{children}</div>
     </dialog>
   )
