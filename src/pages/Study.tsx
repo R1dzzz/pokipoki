@@ -3,7 +3,7 @@ import { Rating, State, type Grade } from 'ts-fsrs'
 import { go } from '../lib/router'
 import { useT, useSettings } from '../lib/settings'
 import { useStore, schedule, shuffle, unitsFor } from '../lib/data'
-import { supabase } from '../lib/supabase'
+import { rpc, supabase } from '../lib/supabase'
 import type { Card } from '../lib/types'
 import Icon from '../components/Icon'
 import { Diamonds } from '../components/Name'
@@ -55,6 +55,11 @@ export default function Study({ scope }: { scope: string }) {
   const [fail, setFail] = useState('')
   const busy = useRef(false)
   const guest = scope === 'guest'
+  // today's study diamonds have a limit; say so instead of silently showing +0
+  const [cap, setCap] = useState<{ used: number; cap: number } | null>(null)
+  useEffect(() => { if (scope !== 'guest') rpc<{ used: number; cap: number }>('study_cap').then(setCap).catch(() => {}) }, [scope])
+  const full = !!cap && cap.used + done.xp >= cap.cap
+  const fullText = full && t(`Batas diamond belajar hari ini sudah penuh (${cap!.cap.toLocaleString('id-ID')}). Progres kartumu tetap tersimpan. Diamond belajar dibuka lagi pukul 00.00 WIB.`, `You have reached today's study diamond limit (${cap!.cap.toLocaleString('en-GB')}). Your card progress is still saved. Study diamonds reopen at 00:00 WIB.`)
   const exit = () => go(guest ? '/' : scope.startsWith('deck') ? '/decks' : '/')
   const card = queue?.[0]
 
@@ -93,6 +98,7 @@ export default function Study({ scope }: { scope: string }) {
           <div className="card stack center pop">
             <Icon name="confetti-duotone" size={48} className="state-icon" /><h2>{t('Sesi selesai!', 'Session complete!')}</h2>
             <div className="stats3"><div><b>{done.n}</b><small>{t('jawaban', 'answers')}</small></div><div><b>{Math.round((done.good / done.n) * 100)}%</b><small>{t('ingat', 'recalled')}</small></div><div><b><Diamonds value={done.xp} plus /></b><small>diamond</small></div></div>
+            {fullText && <p className="notice">{fullText}</p>}
             {guest && <p>{t('Daftar gratis untuk menyimpan progres dan membuka semua materi.', 'Sign up free to save progress and unlock everything.')}</p>}
           </div>)}
         {guest && <button className="btn primary big" onClick={() => go('/login')}>{t('Daftar gratis', 'Sign up free')}</button>}
@@ -115,6 +121,7 @@ export default function Study({ scope }: { scope: string }) {
         <button className={`icon-btn ${settings.romaji ? 'on' : ''}`} onClick={() => set({ romaji: !settings.romaji })} aria-label="Romaji">Aa</button>
       </header>
       {fail && <ErrorBox error={fail} />}
+      {fullText && <div className="notice" role="status">{fullText}</div>}
       <div className={`flash ${flipped ? 'flipped' : ''}`} key={card.id + '-' + done.n} onClick={() => setFlipped(true)}>
         {!flipped ? (
           <div className="face">
